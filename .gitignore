@@ -6,3 +6,5 @@
 /config.test.json
 /nohup.out
 /pidfile
+
+.DS_Store
