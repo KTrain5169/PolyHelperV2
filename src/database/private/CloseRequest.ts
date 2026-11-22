@@ -1,11 +1,11 @@
 import BaseParsedDatabaseItem from './BaseParsedDatabaseItem.ts';
 import PolyHelperError from '../../private/error.ts';
 import { ActionRowBuilder, type BaseMessageOptions, ButtonBuilder, GuildMember, type Message } from 'discord.js';
-import { CloseRequestButtons } from '../../discord/private/ComponentHelper.ts';
+import { CloseRequestButtons, ViewDataButton } from '../../discord/private/ComponentHelper.ts';
 import type DatabaseManager from '../DatabaseManager.ts';
 import type EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import type Ticket from './Ticket.ts';
-import type { DatabaseCloseRequest } from '../../types/database.ts';
+import type { DatabaseCloseRequest, DatabaseItemName } from '../../types/database.ts';
 
 class CloseRequest extends BaseParsedDatabaseItem<DatabaseCloseRequest> {
   readonly ticketId: DatabaseCloseRequest['ticketId'];
@@ -63,8 +63,12 @@ class CloseRequest extends BaseParsedDatabaseItem<DatabaseCloseRequest> {
     return embed;
   }
 
+  protected override getGeneralButtons(type: DatabaseItemName): ButtonBuilder[] {
+    return [...super.getGeneralButtons(type), ViewDataButton('ticket', this.ticketId)];
+  }
+
   override toMessageData(): BaseMessageOptions {
-    return { embeds: [this.toEmbed()], components: [this.getRefreshExportRow('closeRequest')] };
+    return { embeds: [this.toEmbed()], components: [this.getGeneralButtonsRow('closeRequest')] };
   }
 
   override toJSON(): DatabaseCloseRequest {

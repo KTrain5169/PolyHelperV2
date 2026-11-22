@@ -164,14 +164,13 @@ class DatabaseManager extends BasicDatabaseManager {
   }
 
   insertTicket(data: Pick<DatabaseTicket, RequiredDatabaseTicketFields>): Ticket {
-    const id = crypto.randomUUID();
     const timestamp = Date.now();
     this.db
       .prepare<Pick<DatabaseTicket, keyof BaseDatabaseItem | RequiredDatabaseTicketFields | 'openingTimestamp'>>(
         'INSERT INTO tickets (id, lastUpdated, name, panelId, threadId, owner, startingMessageId, openingTimestamp, ticketLogsMesageId) VALUES (@id, @lastUpdated, @name, @panelId, @threadId, @owner, @startingMessageId, @openingTimestamp, @ticketLogsMesageId)'
       )
-      .run({ ...data, id, lastUpdated: timestamp, openingTimestamp: timestamp });
-    const ticket = this.getTicket(id);
+      .run({ ...data, lastUpdated: timestamp, openingTimestamp: timestamp });
+    const ticket = this.getTicket(data.id);
     if (!ticket) throw new PolyHelperError('Something went wrong with inserting this ticket');
     return ticket;
   }

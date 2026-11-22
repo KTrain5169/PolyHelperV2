@@ -1,16 +1,10 @@
 import EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import PolyHelperError from '../../private/error.ts';
-import {
-  ActionRowBuilder,
-  type BaseMessageOptions,
-  ButtonBuilder,
-  ButtonStyle,
-  type GuildMember,
-  Role
-} from 'discord.js';
+import { ActionRowBuilder, type BaseMessageOptions, ButtonBuilder, type GuildMember, Role } from 'discord.js';
+import { RefreshDataButton, ViewJSONButton } from '../../discord/private/ComponentHelper.ts';
 import type DatabaseManager from '../DatabaseManager.ts';
 import type { AutocompleteOption } from '../../types/discord.ts';
-import type { BaseDatabaseItem } from '../../types/database.ts';
+import type { BaseDatabaseItem, DatabaseItemName } from '../../types/database.ts';
 
 abstract class BaseParsedDatabaseItem<DatabaseType> {
   readonly id: BaseDatabaseItem['id'];
@@ -49,6 +43,10 @@ abstract class BaseParsedDatabaseItem<DatabaseType> {
     return role;
   }
 
+  toAutocompleteOption(): AutocompleteOption | Promise<AutocompleteOption> {
+    return { name: this.id, value: this.id };
+  }
+
   toEmbed(): EmbedHelper {
     return new EmbedHelper()
       .setStyle('DataInfo')
@@ -58,21 +56,12 @@ abstract class BaseParsedDatabaseItem<DatabaseType> {
       );
   }
 
-  protected getRefreshExportRow(type: string): ActionRowBuilder<ButtonBuilder> {
-    return new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setLabel('Refresh')
-        .setStyle(ButtonStyle.Secondary)
-        .setCustomId(`refreshData:${type}:${this.id}`),
-      new ButtonBuilder()
-        .setLabel('Export JSON')
-        .setStyle(ButtonStyle.Secondary)
-        .setCustomId(`exportData:${type}:${this.id}`)
-    );
+  protected getGeneralButtons(type: DatabaseItemName): ButtonBuilder[] {
+    return [RefreshDataButton(type, this.id), ViewJSONButton(type, this.id)];
   }
 
-  toAutocompleteOption(): AutocompleteOption | Promise<AutocompleteOption> {
-    return { name: this.id, value: this.id };
+  protected getGeneralButtonsRow(type: DatabaseItemName): ActionRowBuilder<ButtonBuilder> {
+    return new ActionRowBuilder<ButtonBuilder>().setComponents(this.getGeneralButtons(type));
   }
 
   abstract toMessageData(): BaseMessageOptions | Promise<BaseMessageOptions>;

@@ -43,6 +43,10 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
     return await this.getRole(this.inactivityTicketPingRole);
   }
 
+  override toAutocompleteOption(): AutocompleteOption {
+    return { name: `${this.name} (${this.id})`, value: this.id };
+  }
+
   override toEmbed(): EmbedHelper {
     return super
       .toEmbed()
@@ -66,7 +70,7 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
         new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder().setLabel('Edit').setStyle(ButtonStyle.Secondary).setCustomId(`editSupportTeam:${this.id}`)
         ),
-        this.getRefreshExportRow('supportTeam'),
+        this.getGeneralButtonsRow('supportTeam'),
         new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
           PanelStringSelectMenu(this.panels)
             .setCustomId('selectPanel')
@@ -76,10 +80,6 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
         )
       ]
     };
-  }
-
-  override toAutocompleteOption(): AutocompleteOption {
-    return { name: `${this.name} (${this.id})`, value: this.id };
   }
 
   override toJSON(): DatabaseSupportTeam {

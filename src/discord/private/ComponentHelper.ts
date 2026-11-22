@@ -29,6 +29,7 @@ import {
 import { ConfigDiscordEmbedsColors } from '../../types/config.ts';
 import { hexToRgb } from '../../utils/miscUtils.ts';
 import { readFileSync } from 'node:fs';
+import { titleCaseFromCamel } from '../../utils/stringUtils.ts';
 import type Panel from '../../database/private/Panel.ts';
 import type PanelGroup from '../../database/private/PanelGroup.ts';
 import type Project from '../../database/private/Project.ts';
@@ -36,6 +37,7 @@ import type SupportTeam from '../../database/private/SupportTeam.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 import type {
   BaseDatabaseItem,
+  DatabaseItemName,
   DatabasePanel,
   DatabasePanelGroup,
   DatabaseProject,
@@ -686,4 +688,25 @@ export function PanelGroupModal(panel?: PanelGroup | DatabasePanelGroup) {
         .setDefaultChannels(panel ? [panel.channelId] : [])
     )
   );
+}
+
+export function RefreshDataButton(type: DatabaseItemName, id: BaseDatabaseItem['id']): ButtonBuilder {
+  return new ButtonBuilder()
+    .setStyle(ButtonStyle.Secondary)
+    .setLabel('Refresh')
+    .setCustomId(`refreshData:${type}:${id}`);
+}
+
+export function ViewJSONButton(type: DatabaseItemName, id: BaseDatabaseItem['id']): ButtonBuilder {
+  return new ButtonBuilder()
+    .setStyle(ButtonStyle.Secondary)
+    .setLabel('View JSON')
+    .setCustomId(`viewJSON:${type}:${id}`);
+}
+
+export function ViewDataButton(type: DatabaseItemName, id: BaseDatabaseItem['id']): ButtonBuilder {
+  return new ButtonBuilder()
+    .setStyle(ButtonStyle.Secondary)
+    .setLabel(`View ${titleCaseFromCamel(type)}`)
+    .setCustomId(`viewData:${type}:${id}`);
 }

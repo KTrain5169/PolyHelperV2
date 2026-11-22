@@ -2,6 +2,7 @@ import BaseParsedDatabaseItem from './BaseParsedDatabaseItem.ts';
 import EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import PolyHelperError from '../../private/error.ts';
 import { ActionRowBuilder, type BaseMessageOptions, ButtonBuilder, ButtonStyle, Role, type User } from 'discord.js';
+import { ViewDataButton } from '../../discord/private/ComponentHelper.ts';
 import { convertButtonStyleToHuman } from '../../utils/discordUtils.ts';
 import { replaceVariables } from '../../utils/stringUtils.ts';
 import type CloseRequest from './CloseRequest.ts';
@@ -10,7 +11,12 @@ import type PanelGroup from './PanelGroup.ts';
 import type SupportTeam from './SupportTeam.ts';
 import type Ticket from './Ticket.ts';
 import type { AutocompleteOption } from '../../types/discord.ts';
-import type { CloseRequestSearchFilters, DatabasePanel, TicketSearchFilters } from '../../types/database.ts';
+import type {
+  CloseRequestSearchFilters,
+  DatabaseItemName,
+  DatabasePanel,
+  TicketSearchFilters
+} from '../../types/database.ts';
 import type { TemplatePrimitive } from '../../types/misc.ts';
 
 class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
@@ -145,6 +151,10 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
     return role;
   }
 
+  override toAutocompleteOption(): AutocompleteOption {
+    return { name: `${this.name} (${this.id})`, value: this.id };
+  }
+
   override toEmbed(): EmbedHelper {
     return super
       .toEmbed()
@@ -158,6 +168,10 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
         { name: 'Default Ticket Name', value: this.defaultTicketName, format: 'Block' },
         { name: 'Enabled', value: this.enabled, format: 'Boolean' }
       );
+  }
+
+  protected override getGeneralButtons(type: DatabaseItemName): ButtonBuilder[] {
+    return [...super.getGeneralButtons(type), ViewDataButton('panelGroup', this.group.id)];
   }
 
   override toMessageData(): BaseMessageOptions {
@@ -186,7 +200,7 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
             .setStyle(ButtonStyle.Secondary)
             .setLabel('Edit Misc Options')
         ),
-        this.getRefreshExportRow('panel').addComponents(
+        this.getGeneralButtonsRow('panel').addComponents(
           new ButtonBuilder()
             .setLabel('Preview Opening Message')
             .setStyle(ButtonStyle.Secondary)
@@ -194,10 +208,6 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
         )
       ]
     };
-  }
-
-  override toAutocompleteOption(): AutocompleteOption {
-    return { name: `${this.name} (${this.id})`, value: this.id };
   }
 
   override toJSON(): DatabasePanel {

@@ -30,6 +30,10 @@ class Project extends BaseParsedDatabaseItem<DatabaseProject> {
     return { owner: match.groups.owner, repository: match.groups.repository };
   }
 
+  override toAutocompleteOption(): AutocompleteOption {
+    return { name: this.name, value: this.id };
+  }
+
   override toEmbed(): EmbedHelper {
     return super
       .toEmbed()
@@ -50,13 +54,9 @@ class Project extends BaseParsedDatabaseItem<DatabaseProject> {
         new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder().setLabel('Edit').setStyle(ButtonStyle.Secondary).setCustomId(`editProject:${this.id}`)
         ),
-        this.getRefreshExportRow('project')
+        this.getGeneralButtonsRow('project')
       ]
     };
-  }
-
-  override toAutocompleteOption(): AutocompleteOption {
-    return { name: this.name, value: this.id };
   }
 
   override toJSON(): DatabaseProject {

@@ -13,9 +13,9 @@ class OpenTicketButton extends DiscordButton {
     .setFetchGuildMember(false);
 
   override async execute(interaction: InteractionWithGuild<ButtonInteraction>) {
-    const [id] = this.getArgs(interaction);
-    if (id === undefined) throw new PolyHelperError('Could not find this panel?');
-    const panel = this.discord.application.database.getPanel(id);
+    const [panelId] = this.getArgs(interaction);
+    if (panelId === undefined) throw new PolyHelperError('Could not find this panel?');
+    const panel = this.discord.application.database.getPanel(panelId);
     if (!panel) throw new PolyHelperError('Could not find this panel?');
     if (!panel.enabled) throw new PolyHelperError('This ticket panel is currently disabled.');
 
@@ -63,6 +63,7 @@ class OpenTicketButton extends DiscordButton {
       }
     }
 
+    const id = crypto.randomUUID();
     const channel = await panel.group.getChannel();
     const auditLogReason = `Ticket opened by ${getUserDisplayName(interaction.user)}`;
     const thread = await channel.threads.create({
@@ -102,12 +103,13 @@ class OpenTicketButton extends DiscordButton {
     if (panel.shouldLogTicketOpening) {
       const ticketLogs = await this.discord.getChannel('ticketLogs');
       logMessage = await ticketLogs.send({
-        content: Ticket.getTicketLogMessageContent({ user: interaction.user, thread }),
+        ...Ticket.getTicketLogMessageData({ user: interaction.user, thread, id, closed: false }),
         allowedMentions: { parse: [] }
       });
     }
 
     const ticket = this.discord.application.database.insertTicket({
+      id,
       panelId: panel.id,
       threadId: thread.id,
       owner: interaction.user.id,

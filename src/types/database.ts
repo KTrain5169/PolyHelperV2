@@ -76,7 +76,7 @@ export const DatabaseTicket = BaseDatabaseItem.extend({
 });
 export type DatabaseTicket = zod.infer<typeof DatabaseTicket>;
 export type RequiredDatabaseTicketFields =
-  'name' | 'panelId' | 'threadId' | 'owner' | 'startingMessageId' | 'ticketLogsMesageId';
+  'id' | 'name' | 'panelId' | 'threadId' | 'owner' | 'startingMessageId' | 'ticketLogsMesageId';
 
 export interface TicketSearchFilters extends DatabaseSearchFilters<'OpeningTimestamp' | 'LastMessageTimestamp'> {
   panelId?: DatabaseTicket['panelId'];
@@ -166,3 +166,17 @@ export type DatabaseItem =
   | DatabaseTicketBlacklistUser
   | DatabaseProject
   | DatabasePanelGroup;
+
+export const DatabaseItemNames = [
+  'closeRequest',
+  'panel',
+  'panelGroup',
+  'project',
+  'supportTeam',
+  'ticket',
+  'ticketBlacklistUser'
+] as const;
+export type DatabaseItemName = (typeof DatabaseItemNames)[number];
+export function isDatabaseItemName(value: string): value is DatabaseItemName {
+  return (DatabaseItemNames as readonly string[]).includes(value);
+}

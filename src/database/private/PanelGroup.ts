@@ -56,6 +56,10 @@ class PanelGroup extends BaseParsedDatabaseItem<DatabasePanelGroup> {
     return message;
   }
 
+  override toAutocompleteOption(): AutocompleteOption {
+    return { name: `${this.name} (${this.id})`, value: this.id };
+  }
+
   async updateMessage(): Promise<Message> {
     const panels = this.manager.getPanels({ panelGroupId: this.id, sort: 'None' });
     const message = await this.getMessage();
@@ -100,7 +104,7 @@ class PanelGroup extends BaseParsedDatabaseItem<DatabasePanelGroup> {
             .setStyle(ButtonStyle.Secondary)
             .setCustomId(`viewPanelGroupOverview:${this.id}`)
         ),
-        this.getRefreshExportRow('panelGroup'),
+        this.getGeneralButtonsRow('panelGroup'),
         new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
           PanelStringSelectMenu(this.panels)
             .setCustomId('selectPanel')
@@ -110,10 +114,6 @@ class PanelGroup extends BaseParsedDatabaseItem<DatabasePanelGroup> {
         )
       ]
     };
-  }
-
-  override toAutocompleteOption(): AutocompleteOption {
-    return { name: this.name, value: this.id };
   }
 
   override toJSON(): DatabasePanelGroup {

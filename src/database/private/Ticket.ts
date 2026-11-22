@@ -14,7 +14,7 @@ import {
   ThreadAutoArchiveDuration,
   User
 } from 'discord.js';
-import { CloseRequestButtons } from '../../discord/private/ComponentHelper.ts';
+import { CloseRequestButtons, ViewDataButton } from '../../discord/private/ComponentHelper.ts';
 import { getId, getMention, getUserDisplayName, isSupportMember } from '../../utils/discordUtils.ts';
 import { getReason, replaceVariables } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
@@ -23,7 +23,7 @@ import type DatabaseManager from '../DatabaseManager.ts';
 import type Panel from './Panel.ts';
 import type Project from './Project.ts';
 import type { AutocompleteOption } from '../../types/discord.ts';
-import type { DatabaseCloseRequest, DatabaseTicket } from '../../types/database.ts';
+import type { BaseDatabaseItem, DatabaseCloseRequest, DatabaseItemName, DatabaseTicket } from '../../types/database.ts';
 import type { TicketAction } from '../../types/misc.ts';
 
 class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
@@ -408,8 +408,21 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return updated;
   }
 
-  static getTicketLogMessageContent({ user, thread }: { user: User; thread: TextThreadChannel }) {
-    return `Ticket opened by <@${user.id}> (\`${user.id}\`) - ${thread.url}`;
+  static getTicketLogMessageData({
+    user,
+    thread,
+    closed,
+    id
+  }: {
+    user: User;
+    thread: TextThreadChannel;
+    closed: boolean;
+    id: BaseDatabaseItem['id'];
+  }): BaseMessageOptions {
+    return {
+      content: `~~Ticket opened by <@${user.id}> (\`${user.id}\`) - ${thread.url}~~`.replaceAll('~', closed ? '~' : ''),
+      components: [new ActionRowBuilder<ButtonBuilder>().setComponents(ViewDataButton('ticket', id))]
+    };
   }
 
   async getTicketLogMessage(): Promise<Message | null> {
@@ -437,7 +450,9 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     }
     await this.addUser({ reason, executor, user, silent: true });
     const logMessage = await this.getTicketLogMessage();
-    if (logMessage) await logMessage.edit({ content: Ticket.getTicketLogMessageContent({ user, thread }) });
+    if (logMessage) {
+      await logMessage.edit(Ticket.getTicketLogMessageData({ user, thread, id: this.id, closed: this.closed }));
+    }
     return await updated.rename({ executor, silent: true });
   }
 
@@ -462,6 +477,10 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return await updated.rename({ executor, silent: true });
   }
 
+  override toAutocompleteOption(): AutocompleteOption {
+    return { name: `${this.name} - ${new Date(this.openingTimestamp).toISOString().split('T')[0]}`, value: this.id };
+  }
+
   override toEmbed(): EmbedHelper {
     return super
       .toEmbed()
@@ -469,7 +488,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       .addFields(
         { name: 'Panel ID', value: this.panelId, format: 'Block' },
         { name: 'Thread', value: `<#${this.threadId}>` },
-        { name: 'Opene\d', value: Math.floor(this.openingTimestamp / 1000), format: 'Timestamp' },
+        { name: 'Opened', value: Math.floor(this.openingTimestamp / 1000), format: 'Timestamp' },
         { name: 'Owner', value: this.owner, format: 'Discord User' },
         { name: 'Tagged Project', value: this.taggedProject?.name ?? 'None', format: 'Block' },
         { name: 'Is Closed', value: this.closed, format: 'Boolean', inline: true },
@@ -477,6 +496,10 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
         { name: 'Is Silenced', value: this.inactivitySilenced, format: 'Boolean', inline: true },
         { name: 'Has Message From Owner', value: this.hasMessageFromOwner, format: 'Boolean', inline: true }
       );
+  }
+
+  protected override getGeneralButtons(type: DatabaseItemName): ButtonBuilder[] {
+    return [...super.getGeneralButtons(type), ViewDataButton('panel', this.panel.id)];
   }
 
   override async toMessageData(): Promise<BaseMessageOptions> {
@@ -510,13 +533,9 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
             .setStyle(ButtonStyle.Success)
             .setCustomId(`joinThread:${this.threadId}`)
         ),
-        this.getRefreshExportRow('ticket')
+        this.getGeneralButtonsRow('ticket')
       ]
     };
-  }
-
-  override toAutocompleteOption(): AutocompleteOption {
-    return { name: `${this.name} - ${new Date(this.openingTimestamp).toISOString().split('T')[0]}`, value: this.id };
   }
 
   override toJSON(): DatabaseTicket {

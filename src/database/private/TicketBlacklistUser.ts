@@ -75,13 +75,13 @@ class TicketBlacklistUser extends BaseParsedDatabaseItem<DatabaseTicketBlacklist
       .setFooter({ text: `If you have any questions please contact @${CommonDevs.Amber.discord.username}` });
   }
 
-  override toMessageData(): BaseMessageOptions {
-    return { embeds: [this.toEmbed()], components: [this.getRefreshExportRow('ticketBlacklistUser')] };
-  }
-
   override async toAutocompleteOption(): Promise<AutocompleteOption> {
     const discord = await this.getUser().catch(() => null);
     return { name: `@${discord?.user?.username ?? 'UNKNOWN'} (${this.id})`, value: this.id };
+  }
+
+  override toMessageData(): BaseMessageOptions {
+    return { embeds: [this.toEmbed()], components: [this.getGeneralButtonsRow('ticketBlacklistUser')] };
   }
 
   override toJSON(): DatabaseTicketBlacklistUser {

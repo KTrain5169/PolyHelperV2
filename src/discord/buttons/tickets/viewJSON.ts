@@ -3,8 +3,8 @@ import DiscordButton from '../../private/interactions/DiscordButton.ts';
 import { AttachmentBuilder, type ButtonInteraction } from 'discord.js';
 import { InteractionPermission, InteractionResponse, type InteractionWithGuild } from '../../../types/discord.ts';
 
-class ExportDataButton extends DiscordButton {
-  override readonly metadata = new BasicInteractionMetadata('exportData')
+class ViewJSONButton extends DiscordButton {
+  override readonly metadata = new BasicInteractionMetadata(['viewJSON', 'exportData'])
     .setResponse(InteractionResponse.Ephemeral)
     .setPermission(InteractionPermission.Support);
 
@@ -20,4 +20,4 @@ class ExportDataButton extends DiscordButton {
   }
 }
 
-export default ExportDataButton;
+export default ViewJSONButton;
