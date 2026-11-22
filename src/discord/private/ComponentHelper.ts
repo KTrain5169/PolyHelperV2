@@ -83,7 +83,7 @@ export function ViewSourceCodeButton(): ButtonBuilder {
   return new ButtonBuilder()
     .setStyle(ButtonStyle.Link)
     .setLabel('View Source Code')
-    .setURL('https://github.com/kathund/PolyHelper');
+    .setURL('https://github.com/Polyfrost/PolyHelperv2');
 }
 
 export function OpenTicketButton({

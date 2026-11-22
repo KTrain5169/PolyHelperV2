@@ -172,7 +172,7 @@ jobs:
         run: pnpm build
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/rewrite'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     name: deploy
     needs: [pnpm, prettier, eslint, build]
     runs-on: ubuntu-latest

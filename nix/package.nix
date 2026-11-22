@@ -95,7 +95,7 @@ stdenv.mkDerivation (finalAttrs: {
     meta = {
         mainProgram = "polyhelper";
         description = "Discord bot designed to help out the Polyfrost community";
-        homepage = "https://github.com/Kathund/PolyHelper";
+        homepage = "https://github.com/Polyfrost/PolyHelperv2";
         platforms = lib.platforms.linux ++ lib.platforms.darwin;
     };
 })

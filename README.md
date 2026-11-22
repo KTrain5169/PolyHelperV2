@@ -51,7 +51,7 @@ sudo chown -R 1000:1000 config.json data
 ```
 
 ```bash
-  docker container run --restart=unless-stopped -itd -v ./config.json:/app/config.json -v ./data/:/app/data/ --name polyhelper ghcr.io/kathund/polyhelper:latest
+  docker container run --restart=unless-stopped -itd -v ./config.json:/app/config.json -v ./data/:/app/data/ --name polyhelper ghcr.io/polyfrost/polyhelperv2:latest
 ```
 
 Note that the path of the configuration source file must either be relative (with the `./`) or absolute.

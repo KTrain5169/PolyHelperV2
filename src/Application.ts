@@ -103,7 +103,7 @@ class Application {
   }
 
   static getUserAgent() {
-    return `${this.package.name}/git:${this.runtimeInformation.commit} (github:Kathund/PolyHelper)`;
+    return `${this.package.name}/git:${this.runtimeInformation.commit} (github:Polyfrost/PolyHelperv2)`;
   }
 }
 
