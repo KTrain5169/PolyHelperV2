@@ -26,8 +26,8 @@ class DiscordCommandMetadata extends SlashCommandBuilder {
   #cleanErrorTitle: string | null = null;
   constructor() {
     super();
-    this.setContexts(InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel);
-    this.setIntegrationTypes(ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall);
+    this.setContexts(InteractionContextType.Guild);
+    this.setIntegrationTypes(ApplicationIntegrationType.GuildInstall);
   }
 
   override setName(name: string): this {
