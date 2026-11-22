@@ -304,6 +304,13 @@ export function MiscPanelModal(panel?: Panel | DatabasePanel) {
         .setDefaultRoles(...(panel?.requiredOpeningRoleId ? [panel.requiredOpeningRoleId] : []))
     ),
     new LabelBuilder()
+      .setLabel('Should Log Ticket Opening')
+      .setCheckboxComponent(
+        new CheckboxBuilder()
+          .setCustomId('shouldLogTicketOpening')
+          .setDefault(Boolean(panel?.shouldLogTicketOpening ?? 1))
+      ),
+    new LabelBuilder()
       .setLabel('Enabled')
       .setCheckboxComponent(new CheckboxBuilder().setCustomId('enabled').setDefault(Boolean(panel?.enabled ?? 1)))
   );

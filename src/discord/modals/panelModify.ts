@@ -50,11 +50,24 @@ class PanelModifyModal extends DiscordModal {
         this.getTextInputValue(interaction, 'defaultTicketName') ??
         panel?.defaultTicketName ??
         '[{panelName}] ticket-{username}',
-      pingSupportTeamOnOpen: (panel?.pingSupportTeamOnOpen ?? true) ? 1 : 0,
+      pingSupportTeamOnOpen: this.getCheckbox(
+        interaction,
+        'pingSupportTeamOnOpen',
+        panel?.pingSupportTeamOnOpen ?? true
+      )
+        ? 1
+        : 0,
       supportTeamId: this.getStringSelectValue(interaction, 'supportTeamId') ?? panel?.supportTeamId ?? null,
       panelGroupId: this.getStringSelectValue(interaction, 'panelGroupId') ?? panel?.panelGroupId ?? 'UNKNOWN',
       requiredOpeningRoleId:
         this.getSelectedRole(interaction, 'requiredOpeningRoleId') ?? panel?.requiredOpeningRoleId ?? null,
+      shouldLogTicketOpening: this.getCheckbox(
+        interaction,
+        'shouldLogTicketOpening',
+        panel?.shouldLogTicketOpening ?? true
+      )
+        ? 1
+        : 0,
       enabled: this.getCheckbox(interaction, 'enabled', panel?.enabled ?? true) ? 1 : 0
     };
 

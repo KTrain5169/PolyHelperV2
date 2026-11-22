@@ -3,7 +3,7 @@ import DiscordButton from '../../private/interactions/DiscordButton.ts';
 import EmbedHelper from '../../private/EmbedHelper.ts';
 import PolyHelperError from '../../../private/error.ts';
 import Ticket from '../../../database/private/Ticket.ts';
-import { type ButtonInteraction, ChannelType, MessageFlags, ThreadAutoArchiveDuration } from 'discord.js';
+import { type ButtonInteraction, ChannelType, type Message, MessageFlags, ThreadAutoArchiveDuration } from 'discord.js';
 import { InteractionResponse, type InteractionWithGuild } from '../../../types/discord.ts';
 import { getUserDisplayName, hasRole } from '../../../utils/discordUtils.ts';
 
@@ -98,11 +98,14 @@ class OpenTicketButton extends DiscordButton {
       }
     }
 
-    const ticketLogs = await this.discord.getChannel('ticketLogs');
-    const logMessage = await ticketLogs.send({
-      content: Ticket.getTicketLogMessageContent({ user: interaction.user, thread }),
-      allowedMentions: { parse: [] }
-    });
+    let logMessage: Message | undefined;
+    if (panel.shouldLogTicketOpening) {
+      const ticketLogs = await this.discord.getChannel('ticketLogs');
+      logMessage = await ticketLogs.send({
+        content: Ticket.getTicketLogMessageContent({ user: interaction.user, thread }),
+        allowedMentions: { parse: [] }
+      });
+    }
 
     const ticket = this.discord.application.database.insertTicket({
       panelId: panel.id,
@@ -110,7 +113,7 @@ class OpenTicketButton extends DiscordButton {
       owner: interaction.user.id,
       startingMessageId: startingMessage.id,
       name: thread.name,
-      ticketLogsMesageId: logMessage.id
+      ticketLogsMesageId: logMessage?.id ?? null
     });
     await ticket.rename({ executor: interaction.user, silent: true });
     await interaction.followUp({
