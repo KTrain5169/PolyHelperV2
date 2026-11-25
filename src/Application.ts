@@ -94,12 +94,7 @@ class Application {
   }
 
   static getRuntimeInformation(): RuntimeInformation {
-    return {
-      commit: this.runtimeInformation.commit,
-      dirty: this.runtimeInformation.dirty,
-      startTime: this.startTime,
-      docker: process.env.RUNNING_IN_DOCKER === 'true'
-    };
+    return { commit: this.runtimeInformation.commit, dirty: this.runtimeInformation.dirty, startTime: this.startTime };
   }
 
   static getUserAgent() {
