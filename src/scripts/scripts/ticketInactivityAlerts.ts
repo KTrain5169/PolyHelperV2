@@ -21,6 +21,7 @@ class TicketInactivityAlertsScript extends BasicScript {
     });
     for (const ticket of tickets) {
       try {
+        if (!ticket.panel.shouldDoInactivityPings) continue;
         if (ticket.lastMessageTimestamp === null) {
           const lastMessage = await ticket.getLastMessageInTicket();
           this.scripts.application.database.updateTicket({

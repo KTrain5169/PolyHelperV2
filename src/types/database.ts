@@ -43,6 +43,7 @@ export const DatabasePanel = BaseDatabaseItem.extend({
   panelGroupId: zod.string().nullable(),
   requiredOpeningRoleId: zod.string().nullable(),
   shouldLogTicketOpening: DatabaseBoolean,
+  shouldDoInactivityPings: DatabaseBoolean,
   enabled: DatabaseBoolean
 });
 export type DatabasePanel = zod.infer<typeof DatabasePanel>;

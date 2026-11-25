@@ -313,6 +313,13 @@ export function MiscPanelModal(panel?: Panel | DatabasePanel) {
           .setDefault(Boolean(panel?.shouldLogTicketOpening ?? 1))
       ),
     new LabelBuilder()
+      .setLabel('Should Do Inactivity Pings')
+      .setCheckboxComponent(
+        new CheckboxBuilder()
+          .setCustomId('shouldDoInactivityPings')
+          .setDefault(Boolean(panel?.shouldDoInactivityPings ?? 1))
+      ),
+    new LabelBuilder()
       .setLabel('Enabled')
       .setCheckboxComponent(new CheckboxBuilder().setCustomId('enabled').setDefault(Boolean(panel?.enabled ?? 1)))
   );

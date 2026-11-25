@@ -38,6 +38,7 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
   readonly panelGroupId: DatabasePanel['panelGroupId'];
   readonly requiredOpeningRoleId: DatabasePanel['requiredOpeningRoleId'];
   readonly #shouldLogTicketOpening: DatabasePanel['shouldLogTicketOpening'];
+  readonly #shouldDoInactivityPings: DatabasePanel['shouldDoInactivityPings'];
   readonly #enabled: DatabasePanel['enabled'];
   constructor(data: DatabasePanel, manager: DatabaseManager) {
     super(data, manager);
@@ -59,6 +60,7 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
     this.panelGroupId = data.panelGroupId;
     this.requiredOpeningRoleId = data.requiredOpeningRoleId;
     this.#shouldLogTicketOpening = data.shouldLogTicketOpening;
+    this.#shouldDoInactivityPings = data.shouldDoInactivityPings;
     this.#enabled = data.enabled;
   }
 
@@ -80,6 +82,10 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
 
   get shouldLogTicketOpening(): boolean {
     return Boolean(this.#shouldLogTicketOpening);
+  }
+
+  get shouldDoInactivityPings(): boolean {
+    return Boolean(this.#shouldDoInactivityPings);
   }
 
   get supportTeam(): SupportTeam | null {
@@ -232,6 +238,7 @@ class Panel extends BaseParsedDatabaseItem<DatabasePanel> {
       panelGroupId: this.panelGroupId,
       requiredOpeningRoleId: this.requiredOpeningRoleId,
       shouldLogTicketOpening: this.#shouldLogTicketOpening,
+      shouldDoInactivityPings: this.#shouldDoInactivityPings,
       enabled: this.#enabled
     };
   }

@@ -68,6 +68,13 @@ class PanelModifyModal extends DiscordModal {
       )
         ? 1
         : 0,
+      shouldDoInactivityPings: this.getCheckbox(
+        interaction,
+        'shouldDoInactivityPings',
+        panel?.shouldDoInactivityPings ?? true
+      )
+        ? 1
+        : 0,
       enabled: this.getCheckbox(interaction, 'enabled', panel?.enabled ?? true) ? 1 : 0
     };
 

@@ -1,0 +1,1 @@
+ALTER TABLE panels ADD COLUMN shouldDoInactivityPings INT NOT NULL DEFAULT 1;

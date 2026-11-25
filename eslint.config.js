@@ -36,7 +36,6 @@ export default [
       '@typescript-eslint/no-unused-vars': ['error', { args: 'none' }],
       '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
       '@stylistic/array-bracket-newline': ['error', 'consistent'],
-      'PolyHelper/enforce-discord-command-data-builder': 'error',
       '@stylistic/array-element-newline': ['warn', 'consistent'],
       'no-constant-condition': ['error', { checkLoops: false }],
       'import/enforce-node-protocol-usage': ['error', 'always'],
