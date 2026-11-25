@@ -33,6 +33,18 @@ class TicketSearchFilterSelect extends DiscordStringSelectMenu {
         else if (value === 'false') search[filter] = false;
         else throw new PolyHelperError(`Invalid value for the "${filter}" ticket filter`);
         break;
+      case 'sort':
+        if (value === 'any') search.sort = undefined;
+        else if (value === 'None') search.sort = 'None';
+        else if (value === 'LastUpdated') search.sort = 'LastUpdated';
+        else if (value === 'OpeningTimestamp') search.sort = 'OpeningTimestamp';
+        else if (value === 'LastMessageTimestamp') search.sort = 'LastMessageTimestamp';
+        break;
+      case 'sortDirection':
+        if (value === 'any') search.sortDirection = undefined;
+        else if (value === 'ASC') search.sortDirection = 'ASC';
+        else if (value === 'DESC') search.sortDirection = 'DESC';
+        break;
       default:
         throw new PolyHelperError(`Invalid ticket search filter "${filter}"`);
     }

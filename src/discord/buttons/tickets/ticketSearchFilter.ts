@@ -9,7 +9,7 @@ import type { TicketSearch } from '../../../types/misc.ts';
 
 class TicketSearchFilterButton extends DiscordButton {
   override readonly metadata = new BasicInteractionMetadata('ticketSearchFilter')
-    .setResponse(InteractionResponse.None)
+    .setResponse(InteractionResponse.Update)
     .setPermission(InteractionPermission.Support);
 
   override async execute(interaction: InteractionWithGuild<ButtonInteraction>) {
@@ -19,11 +19,7 @@ class TicketSearchFilterButton extends DiscordButton {
     if (!filters) throw new PolyHelperError('These ticket search filters have expired. Run the search again.');
     const searchId = crypto.randomUUID();
     Application.cache.set<TicketSearch>(`ticket:search:${searchId}`, filters);
-    Application.cache.set(`ticket:search:message:${searchId}`, {
-      channelId: interaction.message.channelId,
-      messageId: interaction.message.id
-    });
-    await interaction.reply({
+    await interaction.editReply({
       components: [
         getSearchContainer(
           filters,

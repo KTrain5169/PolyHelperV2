@@ -17,17 +17,8 @@ class TicketSearchApplyButton extends DiscordButton {
     if (!searchId) throw new PolyHelperError('Could not find the ticket search ID');
     const filters = Application.cache.get<TicketSearch>(`ticket:search:${searchId}`);
     if (!filters) throw new PolyHelperError('These ticket search filters have expired. Run the search again.');
-    const source = Application.cache.get<{ channelId: string; messageId: string }>(`ticket:search:message:${searchId}`);
-    if (!source) throw new PolyHelperError('Could not find the original ticket search. Run the search again.');
-
     const tickets = this.discord.application.database.getTickets({ ...filters, limit: 25 });
-    const channel = await interaction.guild.channels.fetch(source.channelId);
-    if (!channel?.isTextBased() || !('messages' in channel)) {
-      throw new PolyHelperError('Could not find the channel containing the original ticket search.');
-    }
-
-    const message = await channel.messages.fetch(source.messageId);
-    await message.edit({
+    await interaction.editReply({
       components: TicketSearchResults(
         tickets,
         filters,
@@ -36,7 +27,6 @@ class TicketSearchApplyButton extends DiscordButton {
       flags: MessageFlags.IsComponentsV2,
       allowedMentions: { parse: [] }
     });
-    await interaction.deleteReply();
   }
 }
 

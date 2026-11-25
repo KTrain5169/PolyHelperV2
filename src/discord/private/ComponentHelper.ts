@@ -17,8 +17,6 @@ import {
   RadioGroupOptionBuilder,
   RoleSelectMenuBuilder,
   SectionBuilder,
-  SeparatorBuilder,
-  SeparatorSpacingSize,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
   TextDisplayBuilder,
@@ -471,7 +469,6 @@ export function getSearchContainer(
         '## Ticket Search Filters\nChoose filters, then select **Apply Filters** to run the search.'
       )
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Panel'))
     .addActionRowComponents(
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
@@ -488,7 +485,6 @@ export function getSearchContainer(
           )
       )
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Ticket Owner'))
     .addActionRowComponents(
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
@@ -500,7 +496,6 @@ export function getSearchContainer(
           .setMinValues(0)
       )
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Tagged Project'))
     .addSectionComponents(
       new SectionBuilder()
@@ -512,7 +507,6 @@ export function getSearchContainer(
             .setCustomId(`ticketSearchFilterTaggedProject:${searchId}`)
         )
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Pin State'))
     .addActionRowComponents(
       createBooleanFilter(`ticketSearchFilterSelect:${searchId}:pinned`, 'Pin State', search.pinned, {
@@ -521,7 +515,6 @@ export function getSearchContainer(
         unspecified: 'Unspecified'
       })
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Ticket State'))
     .addActionRowComponents(
       createBooleanFilter(`ticketSearchFilterSelect:${searchId}:closed`, 'Ticket State', search.closed, {
@@ -530,7 +523,6 @@ export function getSearchContainer(
         unspecified: 'Unspecified'
       })
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Inactivity State'))
     .addActionRowComponents(
       createBooleanFilter(
@@ -540,7 +532,6 @@ export function getSearchContainer(
         { true: 'Silenced', false: 'Unsilenced', unspecified: 'Unspecified' }
       )
     )
-    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Closed By'))
     .addActionRowComponents(
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
@@ -551,6 +542,28 @@ export function getSearchContainer(
           .setMaxValues(1)
           .setMinValues(0)
       )
+    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Sort'))
+    .addActionRowComponents(
+      createStringFilter(`ticketSearchFilterSelect:${searchId}:sort`, 'Sort', [
+        { label: 'Unspecified', value: 'any', selected: search.sort === undefined },
+        { label: 'None', value: 'None', selected: search.sort === 'None' },
+        { label: 'Last Updated', value: 'LastUpdated', selected: search.sort === 'LastUpdated' },
+        { label: 'Opening Timestamp', value: 'OpeningTimestamp', selected: search.sort === 'OpeningTimestamp' },
+        {
+          label: 'Last Message Timestamp',
+          value: 'LastMessageTimestamp',
+          selected: search.sort === 'LastMessageTimestamp'
+        }
+      ])
+    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Sort Direction'))
+    .addActionRowComponents(
+      createStringFilter(`ticketSearchFilterSelect:${searchId}:sortDirection`, 'Sort Direction', [
+        { label: 'Unspecified', value: 'any', selected: search.sortDirection === undefined },
+        { label: 'Ascending', value: 'ASC', selected: search.sortDirection === 'ASC' },
+        { label: 'Descending', value: 'DESC', selected: search.sortDirection === 'DESC' }
+      ])
     )
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -578,7 +591,9 @@ export function TicketSearchResults(
     search.taggedProjectId && project && `**Tagged Project:** \`${project.name}\``,
     search.panelId && `**Panel Id:** \`${search.panelId}\``,
     search.owner && `**Owner:** <@${search.owner}> (${search.owner})`,
-    search.closedBy && `**Closed By:** <@${search.closedBy}> (${search.closedBy})`
+    search.closedBy && `**Closed By:** <@${search.closedBy}> (${search.closedBy})`,
+    search.sort && `**Sort:** \`${search.sort}\``,
+    search.sortDirection && `**Sort Direction:** \`${search.sortDirection}\``
   ].filter((filter): filter is string => Boolean(filter));
 
   return [

@@ -46,6 +46,23 @@ class TicketsCommand extends DiscordCommand {
             .addChoices({ name: 'Silenced', value: 'silenced' }, { name: 'Unsilenced', value: 'unsilenced' })
         )
         .addUserOption((option) => option.setName('closed-by').setDescription('who closed the ticket'))
+        .addStringOption((option) =>
+          option
+            .setName('sort')
+            .setDescription('how should the data be sorted')
+            .addChoices(
+              { name: 'None', value: 'None' },
+              { name: 'Last Updated', value: 'LastUpdated' },
+              { name: 'Opening Timestamp', value: 'OpeningTimestamp' },
+              { name: 'Last Message Timestamp', value: 'LastMessageTimestamp' }
+            )
+        )
+        .addStringOption((option) =>
+          option
+            .setName('sort-direction')
+            .setDescription('what direction should the data be sorted')
+            .addChoices({ name: 'Ascending', value: 'ASC' }, { name: 'Descending', value: 'DESC' })
+        )
     )
     .setResponse(InteractionResponse.Ephemeral)
     .setPermission(InteractionPermission.Support);
@@ -71,7 +88,10 @@ class TicketsCommand extends DiscordCommand {
       closed: state === null ? undefined : state === 'closed',
       inactivitySilenced: inactivityState === null ? undefined : inactivityState === 'silenced',
       taggedProjectId: interaction.options.getString('project') ?? undefined,
-      closedBy: interaction.options.getUser('closed-by')?.id
+      closedBy: interaction.options.getUser('closed-by')?.id,
+      sort: (interaction.options.getString('sort') ?? undefined) as
+        'None' | 'LastUpdated' | 'OpeningTimestamp' | 'LastMessageTimestamp' | undefined,
+      sortDirection: (interaction.options.getString('sort-direction') ?? undefined) as 'ASC' | 'DESC' | undefined
     };
 
     const tickets = this.discord.application.database.getTickets({ ...search, limit: 25 });
