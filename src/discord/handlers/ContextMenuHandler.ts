@@ -1,10 +1,9 @@
-import BasicInteractionHandler from '../private/BasicInteractionHandler.ts';
-import { type ContextMenuCommandInteraction, MessageFlags } from 'discord.js';
+import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
+import { type CacheType, type ContextMenuCommandInteraction, MessageFlags } from 'discord.js';
 import { InteractionResponse } from '../../types/discord.ts';
-import { readdir } from 'node:fs/promises';
 import type DiscordContextMenu from '../private/interactions/contextMenus/DiscordContextMenu.ts';
 
-class ContextMenuHandler extends BasicInteractionHandler<
+class ContextMenuHandler extends BaseInteractionHandler<
   ContextMenuCommandInteraction,
   DiscordContextMenu<ContextMenuCommandInteraction>
 > {
@@ -22,26 +21,16 @@ class ContextMenuHandler extends BasicInteractionHandler<
     });
   }
 
-  override async loadElements() {
-    this.elements.clear();
-    const contextMenus = [];
+  protected override loadElementsGenericRegister(
+    file: string,
+    element: DiscordContextMenu<ContextMenuCommandInteraction<CacheType>>
+  ): void {
+    this.registerElement(`${element.metadata.toJSON().type}:${element.metadata.name}`, element);
+  }
 
-    const buttonFiles = await readdir('./src/discord/contextMenus/', { recursive: true, encoding: 'utf-8' }).then(
-      (files) => files.filter((file) => file.endsWith('.ts'))
-    );
-    for (const file of buttonFiles) {
-      const contextMenu: DiscordContextMenu<ContextMenuCommandInteraction> = new (
-        await import(`../contextMenus/${file}`)
-      ).default(this.discord);
-      if (contextMenu.metadata.name) {
-        for (const metadata of [contextMenu.metadata, ...contextMenu.variations]) {
-          contextMenus.push(metadata.toJSON());
-          this.elements.set(`${metadata.toJSON().type}:${metadata.name}`, contextMenu);
-        }
-      }
-    }
-    console.discord(`Successfully loaded ${this.elements.size} context menu(s).`);
-    return contextMenus;
+  override async loadElements() {
+    await this.loadElementsGeneric('contextMenus');
+    console.discord(`Successfully loaded ${this.elements.length} context menus(s).`);
   }
 }
 

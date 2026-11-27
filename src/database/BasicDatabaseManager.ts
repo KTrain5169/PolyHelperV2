@@ -1,12 +1,42 @@
 import Database from 'better-sqlite3';
 import { readFile, readdir } from 'node:fs/promises';
 import type { DatabaseMigrationFile, DatabaseSearchFilters, MetadataEntry } from '../types/database.ts';
+import type { Lifecycle, LifecycleState } from '../private/Lifecycle.ts';
 
-abstract class BasicDatabaseManager {
+abstract class BasicDatabaseManager implements Lifecycle {
   protected abstract readonly databaseMigrationsPath: string;
-  protected readonly db: Database.Database;
+  protected db: Database.Database;
+  private state: LifecycleState = 'idle';
   constructor(private readonly databasePath: string) {
     this.db = new Database(this.databasePath);
+  }
+
+  async start(): Promise<void> {
+    if (this.state === 'running' || this.state === 'starting') return;
+    if (this.state === 'stopping') throw new Error('Database is still stopping');
+    this.state = 'starting';
+    try {
+      if (!this.db.open) this.db = new Database(this.databasePath);
+      this.checkForDatabase();
+      await this.checkForMigrations();
+      this.state = 'running';
+    } catch (error) {
+      this.state = 'idle';
+      throw error;
+    }
+  }
+
+  stop(): Promise<void> {
+    if (this.state === 'stopping' || this.state === 'idle') return Promise.resolve();
+    this.state = 'stopping';
+    try {
+      if (this.db.open) this.db.close();
+      this.state = 'idle';
+    } catch (error) {
+      this.state = 'idle';
+      throw error;
+    }
+    return Promise.resolve();
   }
 
   checkForDatabase() {

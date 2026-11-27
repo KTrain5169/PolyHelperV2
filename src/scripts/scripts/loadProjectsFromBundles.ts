@@ -1,15 +1,13 @@
-import BasicScript from '../BasicScript.ts';
+import BaseScript from '../private/BaseScript.ts';
+import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { getBundleTypeMods, getBundleTypes, getBundlesMetadata } from '../../utils/dataStorageUtils.ts';
 import { getModrinthProject } from '../../utils/modrinthUtils.ts';
-import type ScriptManager from '../ScriptManager.ts';
 import type { DatabaseProject } from '../../types/database.ts';
 import type { OneClientMod } from '../../types/dataStorage.ts';
 
-class LoadProjectsFromBundlesScript extends BasicScript {
+class LoadProjectsFromBundlesScript extends BaseScript {
   private readonly source = 'OneClient Bundle';
-  constructor(scripts: ScriptManager) {
-    super(scripts, { id: 'loadProjectsFromBundles' });
-  }
+  override readonly metadata = new ScriptMetadata('loadProjectsFromBundles');
 
   private async getSourceURL(mod: OneClientMod): Promise<DatabaseProject['sourceUrl']> {
     const modrinthId = mod.update.modrinth?.['mod-id'] ?? null;

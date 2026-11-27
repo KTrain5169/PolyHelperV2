@@ -1,6 +1,6 @@
 import BasicInteractionMetadata from './interactions/basic/BasicInteractionMetadata.ts';
+import ExtensionRegistry from '../../private/extensions/ExtensionRegistry.ts';
 import PolyHelperError from '../../private/error.ts';
-import { type BaseInteraction, Collection } from 'discord.js';
 import { InteractionFlag, InteractionPermission, type InteractionTypes } from '../../types/discord.ts';
 import {
   convertInteractionTypeToHuman,
@@ -12,16 +12,17 @@ import {
   isSuperContributorMember,
   isSupportMember
 } from '../../utils/discordUtils.ts';
-import { readdir } from 'node:fs/promises';
+import { loadExtensionModules } from '../../private/extensions/moduleLoader.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type BasicInteractionData from './interactions/basic/BasicInteractionData.ts';
 import type DiscordManager from '../DiscordManager.ts';
+import type { BaseInteraction } from 'discord.js';
 
-abstract class BasicInteractionHandler<
+abstract class BaseInteractionHandler<
   Interaction extends InteractionTypes,
   ElementData extends BasicInteractionData<Interaction, any>
 > {
-  readonly elements: Collection<string, ElementData> = new Collection<string, ElementData>();
+  readonly #elements = new ExtensionRegistry<ElementData>();
   constructor(protected readonly discord: DiscordManager) {}
 
   abstract getRawIdFromInteraction(interaction: Interaction): string;
@@ -42,7 +43,7 @@ abstract class BasicInteractionHandler<
       `Interaction ${convertInteractionTypeToHuman(interaction.type)} triggered by @${interaction.user.username} (${interaction.user.id}) | ${this.getIdFromInteraction(interaction)} (${this.getRawIdFromInteraction(interaction)})`
     );
 
-    const element = this.elements.get(this.getIdFromInteraction(interaction));
+    const element = this.getElement(this.getIdFromInteraction(interaction));
     if (!element) return;
 
     try {
@@ -68,19 +69,30 @@ abstract class BasicInteractionHandler<
     }
   }
 
-  protected async loadElementsGeneric(folder: string) {
-    this.elements.clear();
-    const files = await readdir(`./src/discord/${folder}/`, { recursive: true, encoding: 'utf-8' }).then((files) =>
-      files.filter((file) => file.endsWith('.ts'))
-    );
-    for (const file of files) {
-      const element: ElementData = new (await import(`../${folder}/${file}`)).default(this.discord);
-      if (!(element.metadata instanceof BasicInteractionMetadata)) {
-        console.warn(`Tried loading a generic element but it wasn\'t generic. ${file}`);
-        continue;
-      }
-      element.metadata.ids.forEach((id) => this.elements.set(id, element));
+  protected registerElement(
+    id: string,
+    extension: ElementData,
+    aliases: readonly string[] = [],
+    source: string = 'programmatic'
+  ): void {
+    this.#elements.register(id, extension, aliases, source);
+  }
+
+  protected loadElementsGenericRegister(file: string, element: ElementData) {
+    if (!(element.metadata instanceof BasicInteractionMetadata)) {
+      console.warn(`Tried loading a generic element but it wasn\'t generic. ${file}`);
+      return;
     }
+    element.metadata.ids.forEach((id) => this.registerElement(id, element));
+  }
+
+  protected async loadElementsGeneric(folder: string) {
+    this.#elements.clear();
+    const modules = await loadExtensionModules<ElementData, DiscordManager>(
+      new URL(`../${folder}/`, import.meta.url),
+      this.discord
+    );
+    for (const { extension: element, source } of modules) this.loadElementsGenericRegister(source, element);
   }
 
   abstract loadElements(): Promise<unknown>;
@@ -137,6 +149,14 @@ abstract class BasicInteractionHandler<
 
     for (const [failed, message] of checks) if (failed) throw new PolyHelperError(message);
   }
+
+  get elements(): readonly ElementData[] {
+    return this.#elements.values();
+  }
+
+  getElement<Element = ElementData>(id: string): Element | undefined {
+    return this.#elements.get(id) as Element | undefined;
+  }
 }
 
-export default BasicInteractionHandler;
+export default BaseInteractionHandler;

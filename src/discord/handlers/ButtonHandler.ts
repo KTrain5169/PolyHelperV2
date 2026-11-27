@@ -1,9 +1,9 @@
-import BasicInteractionHandler from '../private/BasicInteractionHandler.ts';
+import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
 import { type ButtonInteraction, MessageFlags } from 'discord.js';
 import { InteractionResponse } from '../../types/discord.ts';
 import type DiscordButton from '../private/interactions/DiscordButton.ts';
 
-class ButtonHandler extends BasicInteractionHandler<ButtonInteraction, DiscordButton> {
+class ButtonHandler extends BaseInteractionHandler<ButtonInteraction, DiscordButton> {
   override getRawIdFromInteraction(interaction: ButtonInteraction) {
     return interaction.customId;
   }
@@ -22,7 +22,7 @@ class ButtonHandler extends BasicInteractionHandler<ButtonInteraction, DiscordBu
 
   override async loadElements() {
     await this.loadElementsGeneric('buttons');
-    console.discord(`Successfully loaded ${this.elements.size} button(s).`);
+    console.discord(`Successfully loaded ${this.elements.length} button(s).`);
   }
 }
 

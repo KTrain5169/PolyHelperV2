@@ -1,13 +1,14 @@
-import BasicScript from '../BasicScript.ts';
+import BaseScript from '../private/BaseScript.ts';
+import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
+import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import ms from 'ms';
 import { toError } from '../../utils/miscUtils.ts';
-import type ScriptManager from '../ScriptManager.ts';
 
-class TicketInactivityAlertsScript extends BasicScript {
+class TicketInactivityAlertsScript extends BaseScript {
   private readonly inactivityThreshold = ms('1d');
-  constructor(scripts: ScriptManager) {
-    super(scripts, { id: 'ticketInactivityAlerts', interval: '10m' });
-  }
+  override readonly metadata = new ScriptMetadata('ticketInactivityAlerts').setSchedule(
+    new IntervalScriptMetadataSchedule('10m')
+  );
 
   override async execute() {
     const now = Date.now();
@@ -36,7 +37,7 @@ class TicketInactivityAlertsScript extends BasicScript {
         await ticket.sendInactivityNotice();
       } catch (error) {
         this.scripts.application.logError(toError(error), [
-          { name: 'Script Id', value: this.id, format: 'Block' },
+          { name: 'Script Id', value: this.metadata.id, format: 'Block' },
           { name: 'Ticket Id', value: ticket.id, format: 'Block' }
         ]);
       }

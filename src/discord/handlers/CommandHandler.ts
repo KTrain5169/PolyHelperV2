@@ -1,21 +1,13 @@
-import BasicInteractionHandler from '../private/BasicInteractionHandler.ts';
+import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
 import PolyHelperError from '../../private/error.ts';
-import {
-  type AutocompleteInteraction,
-  type ChatInputCommandInteraction,
-  MessageFlags,
-  REST,
-  type RESTPostAPIChatInputApplicationCommandsJSONBody,
-  Routes
-} from 'discord.js';
+import { type AutocompleteInteraction, type ChatInputCommandInteraction, MessageFlags, REST, Routes } from 'discord.js';
 import { InteractionResponse, type InteractionWithGuild } from '../../types/discord.ts';
 import { isInteractionInsideOfGuild } from '../../utils/discordUtils.ts';
-import { readdir } from 'node:fs/promises';
 import { toCamelCase, upperFirst } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type DiscordCommand from '../private/interactions/commands/DiscordCommand.ts';
 
-class CommandHandler extends BasicInteractionHandler<ChatInputCommandInteraction, DiscordCommand> {
+class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction, DiscordCommand> {
   override getRawIdFromInteraction(interaction: ChatInputCommandInteraction) {
     return interaction.commandName;
   }
@@ -50,7 +42,7 @@ class CommandHandler extends BasicInteractionHandler<ChatInputCommandInteraction
   }
 
   async onAutocomplete(interaction: AutocompleteInteraction) {
-    const element = this.elements.get(interaction.commandName);
+    const element = this.getElement(interaction.commandName);
     if (!element) return;
     try {
       if (!isInteractionInsideOfGuild(interaction)) {
@@ -79,29 +71,24 @@ class CommandHandler extends BasicInteractionHandler<ChatInputCommandInteraction
     }
   }
 
+  protected override loadElementsGenericRegister(file: string, element: DiscordCommand): void {
+    this.registerElement(element.metadata.name, element);
+  }
+
   override async loadElements() {
-    this.elements.clear();
-    const commands: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [];
+    await this.loadElementsGeneric('commands');
+    console.discord(`Successfully loaded ${this.elements.length} command(s).`);
+  }
 
-    const commandFiles = await readdir('./src/discord/commands/', { recursive: true, encoding: 'utf-8' }).then(
-      (files) => files.filter((file) => file.endsWith('.ts'))
-    );
-
-    for (const file of commandFiles) {
-      const command: DiscordCommand = new (await import(`../commands/${file}`)).default(this.discord);
-      if (command.metadata.name) {
-        commands.push(command.metadata.toJSON());
-        this.elements.set(command.metadata.name, command);
-      }
-    }
-
-    const contextMenus = await this.discord.contextMenuHandler.loadElements();
-
+  async deployRegisteredCommands(): Promise<void> {
     const rest = new REST({ version: '10' }).setToken(this.discord.application.config.discord.token);
     const clientId = Buffer.from(
       this.discord.application.config.discord.token.split('.')?.[0] || 'UNKNOWN',
       'base64'
     ).toString('ascii');
+
+    const commands = this.elements.map((command) => command.metadata.toJSON());
+    const contextMenus = this.discord.contextMenuHandler.elements.map((contextMenu) => contextMenu.metadata.toJSON());
 
     await rest
       .put(Routes.applicationGuildCommands(clientId, this.discord.application.config.discord.serverId), {
@@ -109,7 +96,7 @@ class CommandHandler extends BasicInteractionHandler<ChatInputCommandInteraction
       })
       .then(() =>
         console.discord(
-          `Successfully reloaded ${[...commands, ...contextMenus].length} application guilds command(s) into ${this.discord.application.config.discord.serverId}.`
+          `Successfully reloaded ${[...commands, contextMenus].length} application guilds command(s) into ${this.discord.application.config.discord.serverId}.`
         )
       );
   }

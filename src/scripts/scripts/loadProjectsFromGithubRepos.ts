@@ -1,12 +1,10 @@
-import BasicScript from '../BasicScript.ts';
+import BaseScript from '../private/BaseScript.ts';
+import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { getOrganizationRepositories } from '../../utils/githubUtils.ts';
-import type ScriptManager from '../ScriptManager.ts';
 
-class LoadProjectsFromGithubReposScript extends BasicScript {
+class LoadProjectsFromGithubReposScript extends BaseScript {
   private readonly source = 'Polyfrost Repo';
-  constructor(scripts: ScriptManager) {
-    super(scripts, { id: 'loadProjectsFromGithubRepos' });
-  }
+  override readonly metadata = new ScriptMetadata('loadProjectsFromGithubRepos');
 
   override async execute(): Promise<void> {
     const repos = await getOrganizationRepositories().then((repos) =>

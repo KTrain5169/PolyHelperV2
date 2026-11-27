@@ -3,7 +3,6 @@ import {
   AuditLogEvent,
   ButtonBuilder,
   ButtonStyle,
-  type Client,
   type GuildAuditLogsEntry,
   GuildMember,
   type PartialGuildMember
@@ -14,11 +13,6 @@ import type { TicketAction } from '../../types/misc.ts';
 
 class EventHandler {
   constructor(private readonly discord: DiscordManager) {}
-
-  async onReady(client: Client<true>) {
-    console.discord(`Logged in as ${client.user.username} (${client.user.id})!`);
-    await this.discord.loadGuild();
-  }
 
   async onGuildAuditLogEntryCreate(entry: GuildAuditLogsEntry) {
     if (entry.action !== AuditLogEvent.ThreadUpdate) return;

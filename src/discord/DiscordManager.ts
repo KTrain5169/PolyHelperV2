@@ -20,6 +20,7 @@ import {
 } from 'discord.js';
 import { convertInteractionTypeToHuman } from '../utils/discordUtils.ts';
 import { getCleanErrorEmbed, toError } from '../utils/miscUtils.ts';
+import { safeListener } from '../utils/runtimeUtils.ts';
 import { writeFile } from 'node:fs/promises';
 import type Application from '../Application.ts';
 import type BasicInteractionMetadata from './private/interactions/basic/BasicInteractionMetadata.ts';
@@ -31,9 +32,12 @@ import type {
   EmbedHelperField,
   InteractionTypes
 } from '../types/discord.ts';
+import type { Lifecycle, LifecycleState } from '../private/Lifecycle.ts';
 import type { ValidErrors } from '../types/application.ts';
 
-class DiscordManager {
+class DiscordManager implements Lifecycle {
+  private state: LifecycleState = 'idle';
+  private startPromise?: Promise<void>;
   readonly buttonHandler: ButtonHandler;
   readonly commandHandler: CommandHandler;
   readonly contextMenuHandler: ContextMenuHandler;
@@ -55,7 +59,11 @@ class DiscordManager {
     this.userSelectMenuHandler = new UserSelectMenuHandler(this);
   }
 
-  async connect() {
+  start(): Promise<void> {
+    if (this.state === 'running') return Promise.resolve();
+    if (this.startPromise) return this.startPromise;
+    this.state = 'starting';
+
     const client = new Client({
       intents: [
         GatewayIntentBits.Guilds,
@@ -66,22 +74,75 @@ class DiscordManager {
     });
     client.discordManager = this;
     this.client = client;
-    await this.commandHandler.loadElements();
-    await this.buttonHandler.loadElements();
-    await this.modalHandler.loadElements();
-    await this.stringSelectMenuHandler.loadElements();
-    await this.userSelectMenuHandler.loadElements();
-    this.client.on(Events.ClientReady, (client) => this.eventHandler.onReady(client));
-    this.client.on(Events.MessageCreate, (message) =>
-      this.messageHandler.onMessage(message).catch((e) => this.handleError(toError(e)))
+
+    const readyPromise = new Promise<void>((resolve, reject) => {
+      client.once(
+        Events.ClientReady,
+        safeListener(async () => {
+          try {
+            if (!this.isClientOnline() || !this.client.user) return;
+            console.discord(`Logged in as ${this.client.user.username} (${this.client.user.id})!`);
+            await this.loadGuild();
+            this.state = 'running';
+            resolve();
+          } catch (error: unknown) {
+            reject(toError(error));
+          }
+        }, reject)
+      );
+    });
+
+    client.on(
+      Events.MessageCreate,
+      safeListener((message) => this.messageHandler.onMessage(message), this.reportError)
     );
-    this.client.on(Events.InteractionCreate, (interaction) =>
-      this.onInteraction(interaction).catch((e) => this.handleError(toError(e)))
+    client.on(
+      Events.InteractionCreate,
+      safeListener((interaction) => this.onInteraction(interaction), this.reportError)
     );
-    this.client.on(Events.GuildAuditLogEntryCreate, (entry) => this.eventHandler.onGuildAuditLogEntryCreate(entry));
-    this.client.on(Events.GuildMemberAdd, (member) => this.eventHandler.onGuildMemberAdd(member));
-    this.client.on(Events.GuildMemberRemove, (member) => this.eventHandler.onGuildMemberRemove(member));
-    this.client.login(this.application.config.discord.token).catch((e) => this.handleError(toError(e)));
+    client.on(
+      Events.GuildAuditLogEntryCreate,
+      safeListener((entry) => this.eventHandler.onGuildAuditLogEntryCreate(entry), this.reportError)
+    );
+    client.on(
+      Events.GuildMemberAdd,
+      safeListener((member) => this.eventHandler.onGuildMemberAdd(member), this.reportError)
+    );
+    client.on(
+      Events.GuildMemberRemove,
+      safeListener((member) => this.eventHandler.onGuildMemberRemove(member), this.reportError)
+    );
+
+    this.startPromise = (async () => {
+      try {
+        await this.commandHandler.deployRegisteredCommands();
+        await client.login(this.application.config.discord.token);
+        await readyPromise;
+      } catch (error: unknown) {
+        this.state = 'idle';
+        client.removeAllListeners();
+        await client.destroy().catch(console.error);
+        if (this.client === client) this.client = undefined;
+        throw toError(error);
+      } finally {
+        this.startPromise = undefined;
+      }
+    })();
+
+    return this.startPromise;
+  }
+
+  async stop(): Promise<void> {
+    if (this.state === 'stopping' || this.state === 'idle') return;
+    this.state = 'stopping';
+    const client = this.client;
+    this.client = undefined;
+    this.guild = undefined;
+    if (client) {
+      client.removeAllListeners();
+      await client.destroy();
+    }
+    this.state = 'idle';
   }
 
   async loadGuild(): Promise<DiscordManagerWithGuild> {
@@ -198,6 +259,8 @@ class DiscordManager {
     if (channel === null || !channel.isSendable()) throw new PolyHelperError(`Channel "${type}" not found!`);
     return channel;
   }
+
+  private readonly reportError = (error: unknown): Promise<void> => this.handleError(toError(error));
 }
 
 export default DiscordManager;

@@ -1,15 +1,16 @@
-import BasicScript from '../BasicScript.ts';
+import BaseScript from '../private/BaseScript.ts';
+import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import PolyHelperError from '../../private/error.ts';
+import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import ms from 'ms';
 import prettyMilliseconds from 'pretty-ms';
 import { toError } from '../../utils/miscUtils.ts';
-import type ScriptManager from '../ScriptManager.ts';
 
-class CloseEmptyTicketsScript extends BasicScript {
+class CloseEmptyTicketsScript extends BaseScript {
   private readonly expirationThreshold = ms('12h');
-  constructor(scripts: ScriptManager) {
-    super(scripts, { id: 'closeEmptyTickets', interval: '5m' });
-  }
+  override readonly metadata = new ScriptMetadata('closeEmptyTickets').setSchedule(
+    new IntervalScriptMetadataSchedule('5m')
+  );
 
   override async execute() {
     if (!this.scripts.application.discord.isClientOnline()) {
@@ -31,7 +32,7 @@ class CloseEmptyTicketsScript extends BasicScript {
         });
       } catch (error) {
         this.scripts.application.logError(toError(error), [
-          { name: 'Script Id', value: this.id, format: 'Block' },
+          { name: 'Script Id', value: this.metadata.id, format: 'Block' },
           { name: 'Ticket Id', value: ticket.id, format: 'Block' }
         ]);
       }

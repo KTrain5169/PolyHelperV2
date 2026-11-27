@@ -1,9 +1,9 @@
-import BasicInteractionHandler from '../private/BasicInteractionHandler.ts';
+import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
 import { InteractionResponse } from '../../types/discord.ts';
 import { MessageFlags, type ModalSubmitInteraction } from 'discord.js';
 import type DiscordModal from '../private/interactions/DiscordModal.ts';
 
-class ModalHandler extends BasicInteractionHandler<ModalSubmitInteraction, DiscordModal> {
+class ModalHandler extends BaseInteractionHandler<ModalSubmitInteraction, DiscordModal> {
   override getRawIdFromInteraction(interaction: ModalSubmitInteraction) {
     return interaction.customId;
   }
@@ -22,7 +22,7 @@ class ModalHandler extends BasicInteractionHandler<ModalSubmitInteraction, Disco
 
   async loadElements() {
     await this.loadElementsGeneric('modals');
-    console.discord(`Successfully loaded ${this.elements.size} modal(s).`);
+    console.discord(`Successfully loaded ${this.elements.length} modal(s).`);
   }
 }
 

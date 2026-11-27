@@ -12,11 +12,14 @@ import { execSync } from 'node:child_process';
 import { getErrorTypeName, getFullErrorEmbed } from './utils/miscUtils.ts';
 import type { Config } from './types/config.ts';
 import type { EmbedHelperField } from './types/discord.ts';
+import type { Lifecycle, LifecycleState } from './private/Lifecycle.ts';
 import type { MaintainerDevData, RuntimeInformation, ValidErrors } from './types/application.ts';
 
-class Application {
+class Application implements Lifecycle {
   static readonly package: typeof packageJson = packageJson;
   static readonly runtimeInformation = Object.freeze({ commit: this.getGitCommit(), dirty: this.getGitDirty() });
+  private state: LifecycleState = 'idle';
+  private extensionsLoaded: boolean = false;
   readonly database: DatabaseManager;
   readonly discord: DiscordManager;
   readonly scripts: ScriptManager;
@@ -27,6 +30,50 @@ class Application {
     this.discord = new DiscordManager(this);
     this.scripts = new ScriptManager(this);
     this.spark = new SparkManager(this);
+  }
+
+  async start(): Promise<void> {
+    if (this.state === 'running' || this.state === 'starting') return;
+    if (this.state === 'stopping') throw new Error('Application is still stopping');
+    this.state = 'starting';
+    try {
+      if (!this.extensionsLoaded) {
+        await Promise.all([
+          this.discord.buttonHandler.loadElements(),
+          this.discord.contextMenuHandler.loadElements(),
+          this.discord.commandHandler.loadElements(),
+          this.discord.modalHandler.loadElements(),
+          this.discord.stringSelectMenuHandler.loadElements(),
+          this.discord.userSelectMenuHandler.loadElements()
+        ]);
+        this.extensionsLoaded = true;
+      }
+      await this.discord.start();
+      await this.scripts.start();
+      this.state = 'running';
+    } catch (error: unknown) {
+      try {
+        await this.stop();
+      } catch (shutdownError: unknown) {
+        console.error(shutdownError);
+      }
+      throw error;
+    }
+  }
+
+  async stop(): Promise<void> {
+    if (this.state === 'stopping' || this.state === 'idle') return;
+    this.state = 'stopping';
+    const errors: unknown[] = [];
+    for (const stop of [() => this.scripts.stop(), () => this.discord.stop(), () => this.database.stop()]) {
+      try {
+        await stop();
+      } catch (error: unknown) {
+        errors.push(error);
+      }
+    }
+    this.state = 'idle';
+    if (errors.length > 0) throw new AggregateError(errors, 'Application shutdown failed.');
   }
 
   static async cachedRequest<T>(key: string, load: () => Promise<T>): Promise<T> {

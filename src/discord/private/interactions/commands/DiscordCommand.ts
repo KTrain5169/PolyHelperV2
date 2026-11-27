@@ -44,7 +44,7 @@ abstract class DiscordCommand extends BasicInteractionData<ChatInputCommandInter
           .map((panel) => panel.toAutocompleteOption());
       case 'script-name':
         return this.discord.application.scripts.scripts
-          .map(({ id }) => ({ value: id, name: titleCaseFromCamel(id) }))
+          .map(({ metadata }) => ({ value: metadata.id, name: titleCaseFromCamel(metadata.id) }))
           .sort((a, b) => a.name.localeCompare(b.name));
       case 'project-with-gh':
         return this.discord.application.database

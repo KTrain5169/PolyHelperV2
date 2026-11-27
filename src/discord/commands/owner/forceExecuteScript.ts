@@ -19,12 +19,14 @@ class ForceExecuteScriptCommand extends DiscordCommand {
     const scriptName = interaction.options.getString('script-name', true);
     const script = this.discord.application.scripts.getScript(scriptName);
     if (!script) throw new PolyHelperError('Could not find that script?');
-    await interaction.followUp({ embeds: [new EmbedHelper().setDescription(`Executing \`${script.id}\` script`)] });
+    await interaction.followUp({
+      embeds: [new EmbedHelper().setDescription(`Executing \`${script.metadata.id}\` script`)]
+    });
     const duration = await script.runNow();
     await interaction.followUp({
       embeds: [
         new SuccessEmbed()
-          .setDescription(`Finished executing \`${script.id}\` script`)
+          .setDescription(`Finished executing \`${script.metadata.id}\` script`)
           .addFields({ name: 'Duration', value: `${duration.toFixed(2)}ms (${prettyMilliseconds(duration)})` })
       ]
     });

@@ -1,9 +1,9 @@
-import BasicInteractionHandler from '../private/BasicInteractionHandler.ts';
+import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
 import { InteractionResponse } from '../../types/discord.ts';
 import { MessageFlags, type StringSelectMenuInteraction } from 'discord.js';
 import type DiscordStringSelectMenu from '../private/interactions/DiscordStringSelectMenu.ts';
 
-class StringSelectMenuHandler extends BasicInteractionHandler<StringSelectMenuInteraction, DiscordStringSelectMenu> {
+class StringSelectMenuHandler extends BaseInteractionHandler<StringSelectMenuInteraction, DiscordStringSelectMenu> {
   override getRawIdFromInteraction(interaction: StringSelectMenuInteraction) {
     return interaction.customId;
   }
@@ -22,7 +22,7 @@ class StringSelectMenuHandler extends BasicInteractionHandler<StringSelectMenuIn
 
   async loadElements() {
     await this.loadElementsGeneric('stringSelectMenus');
-    console.discord(`Successfully loaded ${this.elements.size} string select menu(s).`);
+    console.discord(`Successfully loaded ${this.elements.length} string select menu(s).`);
   }
 }
 
