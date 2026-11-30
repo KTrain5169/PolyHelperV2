@@ -250,14 +250,19 @@ class DiscordManager implements Lifecycle {
         permissionOverwrites: [{ id: this.guild.id, deny: [PermissionFlagsBits.ViewChannel] }]
       });
       await channel.send({ content: "New auto generated channel created. Please set it's permissions correctly" });
-      this.application.config.discord.channels[type] = channel.id;
-      await writeFile('config.json', JSON.stringify(this.application.config, null, 2), 'utf-8');
+      await this.setChannel(type, channel.id);
       return channel;
     }
 
     const channel = await this.client.channels.fetch(config);
     if (channel === null || !channel.isSendable()) throw new PolyHelperError(`Channel "${type}" not found!`);
     return channel;
+  }
+
+  async setChannel(type: keyof Config['discord']['channels'], id: string): Promise<void> {
+    this.application.config.discord.channels[type] = id;
+    const configPath = process.env.CONFIG_PATH ?? 'config.json';
+    await writeFile(configPath, JSON.stringify(this.application.config, null, 2), 'utf-8');
   }
 
   private readonly reportError = (error: unknown): Promise<void> => this.handleError(toError(error));

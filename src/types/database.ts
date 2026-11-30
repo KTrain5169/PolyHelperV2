@@ -73,6 +73,7 @@ export const DatabaseTicket = BaseDatabaseItem.extend({
   closedReason: zod.string().nullable(),
   ticketLogsMesageId: zod.string().nullable(),
   hasMessageFromOwner: DatabaseBoolean,
+  hasMessageFromSupport: DatabaseBoolean,
   closed: DatabaseBoolean
 });
 export type DatabaseTicket = zod.infer<typeof DatabaseTicket>;
@@ -85,6 +86,7 @@ export interface TicketSearchFilters extends DatabaseSearchFilters<'OpeningTimes
   pinned?: boolean;
   inactivitySilenced?: boolean;
   hasMessageFromOwner?: boolean;
+  hasMessageFromSupport?: boolean;
   closed?: boolean;
   autoClose?: boolean;
   taggedProjectId?: Exclude<DatabaseTicket['taggedProjectId'], null>;

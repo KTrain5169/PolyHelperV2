@@ -48,6 +48,7 @@ class Application implements Lifecycle {
         ]);
         this.extensionsLoaded = true;
       }
+      await this.database.start();
       await this.discord.start();
       await this.scripts.start();
       this.state = 'running';

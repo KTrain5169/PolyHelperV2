@@ -6,7 +6,7 @@ class MessageHandler {
 
   async onMessage(message: Message) {
     if (message.type === MessageType.ThreadCreated) await this.onThreadCreated(message);
-    if (message.channel.isThread() && !message.author.bot) this.onTicketMessage(message);
+    if (message.channel.isThread() && !message.author.bot) await this.onTicketMessage(message);
   }
 
   private async onThreadCreated(message: Message) {
@@ -14,16 +14,24 @@ class MessageHandler {
     await message.delete().catch();
   }
 
-  private onTicketMessage(message: Message) {
-    const ticket = this.discord.application.database.getTicketByThreadId(message.channelId);
-    if (!ticket) return;
-    if (ticket.closed) return;
-    const hasMessageFromOwner = ticket.hasMessageFromOwner || message.author.id === ticket.owner;
-    this.discord.application.database.updateTicket({
+  private async onTicketMessage(message: Message) {
+    const { database } = this.discord.application;
+    const original = database.getTicketByThreadId(message.channelId);
+    if (!original || original.closed) return;
+    const isOwner = message.author.id === original.owner;
+    const isSupport =
+      !isOwner &&
+      !message.system &&
+      !original.hasMessageFromSupport &&
+      (await original.isStaffMember(message.member).catch(() => false));
+    const ticket = database.getTicketByThreadId(message.channelId);
+    if (!ticket || ticket.closed) return;
+    database.updateTicket({
       ...ticket.toJSON(),
-      lastMessageTimestamp: message.createdTimestamp,
+      lastMessageTimestamp: Math.max(ticket.lastMessageTimestamp ?? 0, message.createdTimestamp),
       inactivityNoticeId: null,
-      hasMessageFromOwner: hasMessageFromOwner ? 1 : 0
+      hasMessageFromOwner: ticket.hasMessageFromOwner || isOwner ? 1 : 0,
+      hasMessageFromSupport: ticket.hasMessageFromSupport || isSupport ? 1 : 0
     });
   }
 }

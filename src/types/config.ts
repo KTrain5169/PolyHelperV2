@@ -69,6 +69,7 @@ export const ConfigDiscordChannels = zod
     ticketLogs: ConfigDiscordChannelIdGenerate,
     botLogs: ConfigDiscordChannelIdGenerate,
     sparkAnalysis: ConfigDiscordChannelIdGenerate,
+    unansweredTickets: ConfigDiscordChannelIdGenerate,
     testersChat: ConfigDiscordChannelId
   })
   .meta({ description: 'Configuration options the discord channels' });

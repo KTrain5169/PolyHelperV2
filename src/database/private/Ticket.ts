@@ -16,7 +16,14 @@ import {
 } from 'discord.js';
 import { CloseRequestButtons, ViewDataButton } from '../../discord/private/ComponentHelper.ts';
 import { TicketInactivityCloseDelay, TicketInactivityCloseWarning } from '../../private/constants.ts';
-import { getId, getMention, getUserDisplayName, isSupportMember } from '../../utils/discordUtils.ts';
+import {
+  getId,
+  getMention,
+  getUserDisplayName,
+  hasRole,
+  isGuildMember,
+  isSupportMember
+} from '../../utils/discordUtils.ts';
 import { getReason, replaceVariables } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type CloseRequest from './CloseRequest.ts';
@@ -43,6 +50,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   readonly closedReason: DatabaseTicket['closedReason'];
   readonly ticketLogsMesageId: DatabaseTicket['ticketLogsMesageId'];
   readonly #hasMessageFromOwner: DatabaseTicket['hasMessageFromOwner'];
+  readonly #hasMessageFromSupport: DatabaseTicket['hasMessageFromSupport'];
   readonly #closed: DatabaseTicket['closed'];
   constructor(data: DatabaseTicket, manager: DatabaseManager) {
     super(data, manager);
@@ -61,6 +69,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     this.closedReason = data.closedReason;
     this.ticketLogsMesageId = data.ticketLogsMesageId;
     this.#hasMessageFromOwner = data.hasMessageFromOwner;
+    this.#hasMessageFromSupport = data.hasMessageFromSupport;
     this.#closed = data.closed;
   }
 
@@ -76,6 +85,10 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return Boolean(this.#hasMessageFromOwner);
   }
 
+  get hasMessageFromSupport(): boolean {
+    return Boolean(this.#hasMessageFromSupport);
+  }
+
   get closed(): boolean {
     return Boolean(this.#closed);
   }
@@ -84,6 +97,13 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     const panel = this.manager.getPanel(this.panelId);
     if (!panel) throw new PolyHelperError('Could not find the matching panel?');
     return panel;
+  }
+
+  async isStaffMember(member: GuildMember | null): Promise<boolean> {
+    if (!isGuildMember(member)) return false;
+    if (await isSupportMember(member)) return true;
+    const supportRole = this.panel.supportTeam?.supportRole;
+    return supportRole ? await hasRole(member, supportRole) : false;
   }
 
   get taggedProject(): Project | null {
@@ -508,7 +528,8 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
         { name: 'Is Closed', value: this.closed, format: 'Boolean', inline: true },
         { name: 'Is Pinned', value: this.pinned, format: 'Boolean', inline: true },
         { name: 'Is Silenced', value: this.inactivitySilenced, format: 'Boolean', inline: true },
-        { name: 'Has Message From Owner', value: this.hasMessageFromOwner, format: 'Boolean', inline: true }
+        { name: 'Has Message From Owner', value: this.hasMessageFromOwner, format: 'Boolean', inline: true },
+        { name: 'Has Message From Support', value: this.hasMessageFromSupport, format: 'Boolean', inline: true }
       );
   }
 
@@ -571,6 +592,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       closedReason: this.closedReason,
       ticketLogsMesageId: this.ticketLogsMesageId,
       hasMessageFromOwner: this.#hasMessageFromOwner,
+      hasMessageFromSupport: this.#hasMessageFromSupport,
       closed: this.#closed
     };
   }

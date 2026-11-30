@@ -17,6 +17,7 @@
       "ticketLogs": null,
       "botLogs": null,
       "sparkAnalysis": null,
+      "unansweredTickets": null,
       "testersChat": "DISCORD_CHANNEL_ID"
     },
     "embeds": {

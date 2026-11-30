@@ -47,9 +47,13 @@
               "description": "Discord channel id. If null, an auto-generated channel will be used",
               "type": ["string", "null"]
             },
+            "unansweredTickets": {
+              "description": "Discord channel id. If null, an auto-generated channel will be used",
+              "type": ["string", "null"]
+            },
             "testersChat": { "type": "string", "description": "Discord channel id" }
           },
-          "required": ["errorLog", "ticketLogs", "botLogs", "sparkAnalysis", "testersChat"],
+          "required": ["errorLog", "ticketLogs", "botLogs", "sparkAnalysis", "unansweredTickets", "testersChat"],
           "additionalProperties": false,
           "description": "Configuration options the discord channels"
         },
