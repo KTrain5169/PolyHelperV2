@@ -628,6 +628,11 @@ export function TicketSearchResults(
         .setCustomId('joinTickets')
         .setLabel('Join Found Ticket Threads')
         .setStyle(ButtonStyle.Secondary)
+        .setDisabled(tickets.length === 0),
+      new ButtonBuilder()
+        .setCustomId('viewTicketsFlat')
+        .setLabel('View Flat')
+        .setStyle(ButtonStyle.Secondary)
         .setDisabled(tickets.length === 0)
     )
   ];
