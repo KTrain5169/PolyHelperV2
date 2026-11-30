@@ -69,7 +69,9 @@ export const ConfigDiscordChannels = zod
     ticketLogs: ConfigDiscordChannelIdGenerate,
     botLogs: ConfigDiscordChannelIdGenerate,
     sparkAnalysis: ConfigDiscordChannelIdGenerate,
-    unansweredTickets: ConfigDiscordChannelIdGenerate,
+    unansweredTickets: ConfigDiscordChannelId.nullable().meta({
+      description: 'Discord channel id. If null, the unanswered tickets list is disabled'
+    }),
     testersChat: ConfigDiscordChannelId
   })
   .meta({ description: 'Configuration options the discord channels' });

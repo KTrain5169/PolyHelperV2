@@ -36,14 +36,14 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 ### channels
 
-| Key                 | Type             | Description                                                         |
-| ------------------- | ---------------- | ------------------------------------------------------------------- |
-| `errorLog`          | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `ticketLogs`        | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `botLogs`           | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `sparkAnalysis`     | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `unansweredTickets` | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `testersChat`       | `string`         | Discord channel id                                                  |
+| Key                 | Type             | Description                                                          |
+| ------------------- | ---------------- | -------------------------------------------------------------------- |
+| `errorLog`          | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `ticketLogs`        | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `botLogs`           | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `sparkAnalysis`     | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `unansweredTickets` | `string OR null` | Discord channel id. If null, the unanswered tickets list is disabled |
+| `testersChat`       | `string`         | Discord channel id                                                   |
 
 ### embeds
 
@@ -99,7 +99,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Mon, 30 Nov 2026 18:37:40 GMT` (`1796063860431`)
+`Mon, 30 Nov 2026 21:30:50 GMT` (`1796074250745`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

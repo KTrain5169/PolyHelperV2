@@ -12,7 +12,8 @@ class ListUnansweredTicketsScript extends BaseScript {
   );
 
   override async execute() {
-    const { database, discord } = this.scripts.application;
+    const { config, database, discord } = this.scripts.application;
+    if (config.discord.channels.unansweredTickets === null) return;
     const tickets: Ticket[] = [];
     for (const ticket of database.getTickets({
       closed: false,

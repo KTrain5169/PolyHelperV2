@@ -249,8 +249,8 @@ class DiscordManager implements Lifecycle {
         name: type,
         permissionOverwrites: [{ id: this.guild.id, deny: [PermissionFlagsBits.ViewChannel] }]
       });
-      await channel.send({ content: "New auto generated channel created. Please set it's permissions correctly" });
       await this.setChannel(type, channel.id);
+      await channel.send({ content: "New auto generated channel created. Please set it's permissions correctly" });
       return channel;
     }
 

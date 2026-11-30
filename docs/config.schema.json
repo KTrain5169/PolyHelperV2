@@ -48,8 +48,8 @@
               "type": ["string", "null"]
             },
             "unansweredTickets": {
-              "description": "Discord channel id. If null, an auto-generated channel will be used",
-              "type": ["string", "null"]
+              "anyOf": [{ "type": "string", "description": "Discord channel id" }, { "type": "null" }],
+              "description": "Discord channel id. If null, the unanswered tickets list is disabled"
             },
             "testersChat": { "type": "string", "description": "Discord channel id" }
           },
