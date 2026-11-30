@@ -5,6 +5,9 @@ import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
+const Title = 'Tickets With No Staff Response';
+const MaxPages = 10;
+
 class ListUnansweredTicketsScript extends BaseScript {
   private readonly checkedHistory = new Set<string>();
   override readonly metadata = new ScriptMetadata('listUnansweredTickets').setSchedule(
@@ -33,33 +36,45 @@ class ListUnansweredTicketsScript extends BaseScript {
       }
     }
 
-    let description = '';
+    const pages: string[] = [''];
     for (const [index, ticket] of tickets.entries()) {
       const opened = Math.floor(ticket.openingTimestamp / 1000);
       const panelName = database.getPanel(ticket.panelId)?.name ?? 'Unknown panel';
       const line = `- <#${ticket.threadId}> - ${panelName} - opened <t:${opened}:R>\n`;
       const more = `...and ${tickets.length - index} more`;
-      if (description.length + line.length + more.length > EmbedHelper.embedDescriptionLimit) {
-        description += more;
+      const page = pages.length - 1;
+      if ((pages[page] ?? '').length + line.length + more.length <= EmbedHelper.embedDescriptionLimit) {
+        pages[page] += line;
+      } else if (pages.length < MaxPages) {
+        pages.push(line);
+      } else {
+        pages[page] += more;
         break;
       }
-      description += line;
     }
 
-    const embed = new EmbedHelper()
-      .setTitle(`Tickets With No Staff Response (${tickets.length})`)
-      .setColor(tickets.length === 0 ? 'Green' : 'Yellow')
-      .setDescription(description || 'Every open ticket has a staff response.');
+    const embeds = pages.map((page, index) =>
+      new EmbedHelper()
+        .setTitle(`${Title} (${tickets.length})${pages.length > 1 ? ` - Page ${index + 1}/${pages.length}` : ''}`)
+        .setColor(tickets.length === 0 ? 'Green' : 'Yellow')
+        .setDescription(page || 'Every open ticket has a staff response.')
+    );
 
     const channel = await discord.getChannel('unansweredTickets');
-    const messages = await channel.messages.fetch({ limit: 10 });
-    const existing = messages.find(
-      (message) =>
-        message.author.id === channel.client.user.id &&
-        message.embeds[0]?.title?.startsWith('Tickets With No Staff Response')
-    );
-    if (existing) await existing.edit({ content: '', embeds: [embed] });
-    else await channel.send({ embeds: [embed] });
+    const existing = [
+      ...(await channel.messages.fetch({ limit: 100 }))
+        .filter(
+          (message) => message.author.id === channel.client.user.id && message.embeds[0]?.title?.startsWith(Title)
+        )
+        .values()
+    ].sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+
+    for (const [index, embed] of embeds.entries()) {
+      const message = existing[index];
+      if (message) await message.edit({ content: '', embeds: [embed] });
+      else await channel.send({ embeds: [embed] });
+    }
+    for (const message of existing.slice(embeds.length)) await message.delete();
   }
 
   private async hasSupportInHistory(ticket: Ticket): Promise<boolean> {
