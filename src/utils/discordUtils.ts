@@ -9,6 +9,7 @@ import {
   type Channel,
   type Client,
   DiscordAPIError,
+  type Guild,
   GuildMember,
   InteractionType,
   Message,
@@ -173,7 +174,13 @@ export async function sendMessageToUser(data: BaseMessageOptions & { user: User 
   try {
     return await data.user.send(data);
   } catch (error) {
-    if (error instanceof DiscordAPIError && error.code === 50007) return null;
+    if (error instanceof DiscordAPIError && (error.code === 50007 || error.code === 50278)) return null;
     throw error;
   }
+}
+
+export async function getFreeThreadSlots(guild: Guild): Promise<number> {
+  const maxActiveThreads = 980;
+  const { threads } = await guild.channels.fetchActiveThreads();
+  return maxActiveThreads - threads.size;
 }

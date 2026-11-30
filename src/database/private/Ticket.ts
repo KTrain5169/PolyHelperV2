@@ -15,6 +15,7 @@ import {
   User
 } from 'discord.js';
 import { CloseRequestButtons, ViewDataButton } from '../../discord/private/ComponentHelper.ts';
+import { TicketInactivityCloseDelay, TicketInactivityCloseWarning } from '../../private/constants.ts';
 import { getId, getMention, getUserDisplayName, isSupportMember } from '../../utils/discordUtils.ts';
 import { getReason, replaceVariables } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
@@ -128,18 +129,19 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return await thread.messages.fetch(this.inactivityNoticeId).catch(() => null);
   }
 
-  async sendInactivityNotice(): Promise<Ticket> {
+  async sendInactivityNotice(pingSupport: boolean = true): Promise<Ticket> {
     const thread = await this.getThread();
     if (!thread.sendable || thread.locked) return this;
     if (thread.archived) await thread.setArchived(false, 'Sending a ticket inactivity reminder');
 
     const message = await thread.send({
       content: [
-        `This ticket appears to be inactive. <@${this.owner}> ${this.panel.supportTeam?.inactivityTicketPingRole ? `<@&${this.panel.supportTeam.inactivityTicketPingRole}>` : ''}`.trim(),
+        `This ticket appears to be inactive. <@${this.owner}> ${pingSupport && this.panel.supportTeam?.inactivityTicketPingRole ? `<@&${this.panel.supportTeam.inactivityTicketPingRole}>` : ''}`.trim(),
         this.lastMessageTimestamp === null
           ? 'No messages have been sent yet.'
           : `Last message was <t:${Math.floor(this.lastMessageTimestamp / 1000)}:R>`,
-        'Is this problem still occurring? Are there any updates we should know about?'
+        'Is this problem still occurring? Are there any updates we should know about?',
+        `${TicketInactivityCloseWarning} <t:${Math.floor((Date.now() + TicketInactivityCloseDelay) / 1000)}:R>.`
       ].join('\n'),
       components: [
         new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -153,13 +155,16 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   async refreshThread(): Promise<number | undefined> {
     const thread = await this.getThread();
     const threadArchiveDelay = ms('5m');
+    if (thread.archived) {
+      await thread.setArchived(false, 'Ticket is still open');
+      return;
+    }
     if (thread.autoArchiveDuration === null) await thread.setAutoArchiveDuration(ThreadAutoArchiveDuration.OneWeek);
 
     const lastMessage = await this.getLastMessageInTicket();
     const lastActivity = lastMessage?.createdTimestamp ?? thread.createdTimestamp ?? Date.now();
     const autoArchiveAt = lastActivity + ms(`${thread.autoArchiveDuration ?? ThreadAutoArchiveDuration.OneWeek}m`);
     if (autoArchiveAt - Date.now() > threadArchiveDelay) return;
-    if (thread.archived) await thread.setArchived(false);
 
     if (thread.editable && !thread.locked) {
       const nextDuration =
@@ -246,6 +251,8 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   async close({ reason, executor }: TicketAction) {
     if (this.closed) throw new PolyHelperError('This ticket is already closed');
     if (this.pinned) throw new PolyHelperError('This ticket is pinned. Please unpin it before closing');
+    const thread = await this.getThread();
+    if (thread.archived) await thread.setArchived(false, 'Closing ticket');
     const updated = await this.rename({
       executor,
       name: this.name,
@@ -253,11 +260,10 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       closed: true,
       silent: true
     });
-    const thread = await this.getThread();
     await thread.send({ embeds: [new TicketActionEmbed({ title: 'Closed', reason, executor })] });
     const closeRequest = this.manager.getCloseRequestByTicketId(this.id);
     if (closeRequest) await this.manager.deleteCloseRequest(closeRequest.id);
-    const logMessage = await this.getTicketLogMessage();
+    const logMessage = await this.getTicketLogMessage().catch(() => null);
     if (logMessage) await logMessage.edit({ content: `~~${logMessage.content}~~` });
     await thread.setArchived(true, `Ticket closed by ${getUserDisplayName(executor)}`);
     this.manager.updateTicket({
@@ -280,9 +286,16 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       silent: true
     });
     await thread.send({ embeds: [new TicketActionEmbed({ title: 'Opened', reason, executor })] });
-    const logMessage = await this.getTicketLogMessage();
+    const logMessage = await this.getTicketLogMessage().catch(() => null);
     if (logMessage) await logMessage.edit({ content: logMessage.content.replaceAll('~', '') });
-    this.manager.updateTicket({ ...updated.toJSON(), closed: 0, closedBy: null, closedReason: null });
+    this.manager.updateTicket({
+      ...updated.toJSON(),
+      lastMessageTimestamp: Date.now(),
+      inactivityNoticeId: null,
+      closed: 0,
+      closedBy: null,
+      closedReason: null
+    });
   }
 
   async pin({ reason, executor }: TicketAction) {
