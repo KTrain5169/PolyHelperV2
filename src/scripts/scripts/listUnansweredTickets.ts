@@ -6,7 +6,8 @@ import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
 const Title = 'Tickets With No Staff Response';
-const MaxPages = 10;
+const MaxPages = 15;
+const MaxLinesPerPage = 40;
 
 class ListUnansweredTicketsScript extends BaseScript {
   private readonly checkedHistory = new Set<string>();
@@ -37,16 +38,22 @@ class ListUnansweredTicketsScript extends BaseScript {
     }
 
     const pages: string[] = [''];
+    let pageLines = 0;
     for (const [index, ticket] of tickets.entries()) {
       const opened = Math.floor(ticket.openingTimestamp / 1000);
       const panelName = database.getPanel(ticket.panelId)?.name ?? 'Unknown panel';
       const line = `- <#${ticket.threadId}> - ${panelName} - opened <t:${opened}:R>\n`;
       const more = `...and ${tickets.length - index} more`;
       const page = pages.length - 1;
-      if ((pages[page] ?? '').length + line.length + more.length <= EmbedHelper.embedDescriptionLimit) {
+      if (
+        pageLines < MaxLinesPerPage &&
+        (pages[page] ?? '').length + line.length + more.length <= EmbedHelper.embedDescriptionLimit
+      ) {
         pages[page] += line;
+        pageLines++;
       } else if (pages.length < MaxPages) {
         pages.push(line);
+        pageLines = 1;
       } else {
         pages[page] += more;
         break;
