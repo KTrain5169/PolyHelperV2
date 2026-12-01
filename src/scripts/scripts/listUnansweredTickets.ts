@@ -26,6 +26,7 @@ class ListUnansweredTicketsScript extends BaseScript {
       sort: 'OpeningTimestamp',
       sortDirection: 'ASC'
     })) {
+      if (database.getCloseRequestByTicketId(ticket.id)) continue;
       try {
         const parent = await ticket.panel.group.getChannel();
         if (!parent.permissionsFor(config.discord.roles.support)?.has(PermissionFlagsBits.ViewChannel)) continue;
