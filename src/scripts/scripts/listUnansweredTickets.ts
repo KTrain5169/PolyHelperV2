@@ -2,6 +2,7 @@ import BaseScript from '../private/BaseScript.ts';
 import EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
+import { PermissionFlagsBits } from 'discord.js';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
@@ -26,6 +27,8 @@ class ListUnansweredTicketsScript extends BaseScript {
       sortDirection: 'ASC'
     })) {
       try {
+        const parent = await ticket.panel.group.getChannel();
+        if (!parent.permissionsFor(config.discord.roles.support)?.has(PermissionFlagsBits.ViewChannel)) continue;
         if (await this.hasSupportInHistory(ticket)) continue;
         tickets.push(ticket);
       } catch (error) {
