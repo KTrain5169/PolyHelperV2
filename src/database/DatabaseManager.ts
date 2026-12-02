@@ -288,7 +288,7 @@ class DatabaseManager extends BasicDatabaseManager {
     const missingData: BaseDatabaseItem = { id: crypto.randomUUID(), lastUpdated: Date.now() };
     this.db
       .prepare<DatabaseSupportTeam>(
-        'INSERT INTO supportTeams (id, lastUpdated, name, supportRole, newTicketPingRole, inactivityTicketPingRole) VALUES (@id, @lastUpdated, @name, @supportRole, @newTicketPingRole, @inactivityTicketPingRole)'
+        'INSERT INTO supportTeams (id, lastUpdated, name, supportRole, newTicketPingRole, inactivityTicketPingRole, additionalRoles) VALUES (@id, @lastUpdated, @name, @supportRole, @newTicketPingRole, @inactivityTicketPingRole, additionalRoles)'
       )
       .run({ ...data, ...missingData });
     return new SupportTeam({ ...data, ...missingData }, this);
@@ -298,7 +298,7 @@ class DatabaseManager extends BasicDatabaseManager {
     const lastUpdated: BaseDatabaseItem['lastUpdated'] = Date.now();
     const update = this.db
       .prepare<DatabaseSupportTeam>(
-        'UPDATE supportTeams SET lastUpdated = @lastUpdated, name = @name, supportRole = @supportRole, newTicketPingRole = @newTicketPingRole, inactivityTicketPingRole = @inactivityTicketPingRole WHERE id = @id'
+        'UPDATE supportTeams SET lastUpdated = @lastUpdated, name = @name, supportRole = @supportRole, newTicketPingRole = @newTicketPingRole, inactivityTicketPingRole = @inactivityTicketPingRole, additionalRoles = @additionalRoles WHERE id = @id'
       )
       .run({ ...data, lastUpdated });
     if (update.changes === 0) throw new PolyHelperError('Could not find this support team?');

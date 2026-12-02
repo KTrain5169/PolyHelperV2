@@ -111,7 +111,8 @@ export const DatabaseSupportTeam = BaseDatabaseItem.extend({
   name: zod.string(),
   supportRole: zod.string(),
   newTicketPingRole: zod.string(),
-  inactivityTicketPingRole: zod.string()
+  inactivityTicketPingRole: zod.string(),
+  additionalRoles: zod.string().nullable()
 });
 export type DatabaseSupportTeam = zod.infer<typeof DatabaseSupportTeam>;
 

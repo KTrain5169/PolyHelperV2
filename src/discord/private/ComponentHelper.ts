@@ -372,7 +372,12 @@ export function SupportTeamModal(supportTeam?: SupportTeam | DatabaseSupportTeam
         .setMaxValues(1)
         .setRequired(true)
         .setDefaultRoles(...(supportTeam?.inactivityTicketPingRole ? [supportTeam.inactivityTicketPingRole] : []))
-    )
+    ),
+    new LabelBuilder()
+      .setLabel('Additional roles to add')
+      .setRoleSelectMenuComponent(
+        new RoleSelectMenuBuilder().setCustomId('additionalRoles').setMinValues(0).setMaxValues(5).setRequired(false)
+      )
   );
 }
 
