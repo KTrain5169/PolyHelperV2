@@ -19,6 +19,18 @@ import {
 } from 'discord.js';
 import type { DiscordUser, InteractionWithGuild } from '../types/discord.ts';
 
+// Role IDs whose members should be detected when mentioned
+const TARGET_ROLE_IDS: string[] = [
+  // Support Team
+  '997376364460114001',
+  // Moderator
+  '822070886223052841',
+  // Polyfrost Team
+  '982578079673245726',
+  // Staff
+  '982578911407923231'
+];
+
 export async function getRoles(member: GuildMember): Promise<Role[]> {
   member = await member.fetch();
   return member.roles.cache.map((role) => role);
@@ -27,6 +39,28 @@ export async function getRoles(member: GuildMember): Promise<Role[]> {
 export async function hasRole(member: GuildMember, roleId: Role['id']): Promise<boolean> {
   const userRoles = await getRoles(member).then((roles) => roles.map((role) => role.id));
   return userRoles.includes(roleId);
+}
+
+/** Checks if the member holds any of the target roles */
+export function hasAnyTargetRole(member: GuildMember): boolean {
+  return member.roles.cache.hasAny(...TARGET_ROLE_IDS);
+}
+
+/**
+ * Gets every member mentioned in the message that holds any of the target roles. The member data
+ * usually comes straight from the message payload, so no API round trip is needed
+ */
+export async function getMentionsWithRoles(message: Message): Promise<GuildMember[]> {
+  const membersWithRole: GuildMember[] = [];
+
+  for (const user of message.mentions.users.values()) {
+    const member =
+      message.mentions.members?.get(user.id) ?? (await message.guild?.members.fetch(user.id).catch(() => null));
+
+    if (member && hasAnyTargetRole(member)) membersWithRole.push(member);
+  }
+
+  return membersWithRole;
 }
 
 export async function getApplicationOwners(client: Client<true>): Promise<string[]> {
