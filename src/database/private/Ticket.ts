@@ -260,6 +260,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     const logMessage = await this.getTicketLogMessage();
     if (logMessage) await logMessage.edit({ content: `~~${logMessage.content}~~` });
     await thread.setArchived(true, `Ticket closed by ${getUserDisplayName(executor)}`);
+    await thread.setLocked(true, `Ticket closed by ${getUserDisplayName(executor)}`);
     this.manager.updateTicket({
       ...updated.toJSON(),
       closed: 1,
