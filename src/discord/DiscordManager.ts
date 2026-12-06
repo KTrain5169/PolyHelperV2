@@ -15,6 +15,7 @@ import {
   type Guild,
   Message,
   MessageFlags,
+  Partials,
   PermissionFlagsBits,
   type SendableChannels
 } from 'discord.js';
@@ -69,8 +70,10 @@ class DiscordManager implements Lifecycle {
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.MessageContent,
-        GatewayIntentBits.GuildModeration
-      ]
+        GatewayIntentBits.GuildModeration,
+        GatewayIntentBits.DirectMessages
+      ],
+      partials: [Partials.Channel]
     });
     client.discordManager = this;
     this.client = client;
@@ -83,6 +86,7 @@ class DiscordManager implements Lifecycle {
             if (!this.isClientOnline() || !this.client.user) return;
             console.discord(`Logged in as ${this.client.user.username} (${this.client.user.id})!`);
             await this.loadGuild();
+            this.client.user.setPresence({ activities: [{ name: 'Message me for support!' }] });
             this.state = 'running';
             resolve();
           } catch (error: unknown) {
